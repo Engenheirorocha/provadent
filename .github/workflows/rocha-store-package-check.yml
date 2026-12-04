@@ -1,0 +1,42 @@
+name: Check Store packaging for Rocha CNC
+on:
+  push:
+    branches: [rocha-cnc-conector-nativo-validacao]
+    paths: [mach3-native/AppxManifest.validation.xml, .github/workflows/rocha-store-package-check.yml]
+permissions:
+  contents: read
+jobs:
+  pack-validation:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Check unsigned MSIX structure without publishing it
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = Join-Path $env:RUNNER_TEMP 'rocha-store-validation'
+          $assets = Join-Path $stage 'Assets'
+          New-Item -ItemType Directory -Force -Path $assets | Out-Null
+          Copy-Item 'mach3-native\AppxManifest.validation.xml' (Join-Path $stage 'AppxManifest.xml')
+          Add-Type -AssemblyName System.Drawing
+          $source = [System.Drawing.Image]::FromFile((Resolve-Path 'rocha-cnc-192.png').Path)
+          try {
+            foreach ($entry in @(@('StoreLogo.png',50),@('Square150x150Logo.png',150),@('Square44x44Logo.png',44))) {
+              $bitmap = [System.Drawing.Bitmap]::new($source, [int]$entry[1], [int]$entry[1])
+              try { $bitmap.Save((Join-Path $assets $entry[0]), [System.Drawing.Imaging.ImageFormat]::Png) } finally { $bitmap.Dispose() }
+            }
+          } finally { $source.Dispose() }
+          $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe'
+          $exe = Join-Path $stage 'Rocha-CNC-Receber.exe'
+          & $csc /nologo /target:winexe /platform:x86 /optimize+ /r:System.Net.Http.dll /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.CSharp.dll "/out:$exe" 'mach3-native\Receiver.cs'
+          if ($LASTEXITCODE -ne 0) { throw 'Windows x86 compilation failed' }
+          $p = Start-Process -FilePath $exe -ArgumentList '--self-test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'G-code validation failed' }
+          $packager = Get-ChildItem -Path "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Filter makeappx.exe -Recurse | Where-Object {$_.FullName -match '\\x64\\makeappx.exe$'} | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$packager) { throw 'Windows SDK makeappx.exe unavailable' }
+          $output = Join-Path $env:RUNNER_TEMP 'Rocha-CNC-Validation-DO-NOT-INSTALL.msix'
+          & $packager.FullName pack /d $stage /p $output /o
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path $output)) { throw 'MSIX package structure check failed' }
+          Remove-Item $output
+          Write-Host 'Package structure validated; no package published, signed, or installed.'
