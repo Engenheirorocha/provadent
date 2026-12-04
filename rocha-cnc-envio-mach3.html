@@ -592,8 +592,11 @@ function camCompile(batch,sheet){
    drills.push(...list);cuts.push({id:p.id,path:outline,legs,redo:p.status==='redo'});
   }catch(e){throw Error('Peça '+(i+1)+' ('+p.productName+'): '+e.message)}
  }
- for(const [i,d] of drills.entries())lines.push('(FURO '+(i+1)+' - PECA '+d.piece+')','G0 '+xy(d.xy),'G1 Z'+v(-r.drill)+' '+df,lift);
+ const drillsByPiece=new Map();
+ for(const d of drills){if(!drillsByPiece.has(d.id))drillsByPiece.set(d.id,[]);drillsByPiece.get(d.id).push(d)}
  for(const [i,c] of cuts.entries()){
+  lines.push('(PECA '+(i+1)+' - FURAR E CORTAR ANTES DA PROXIMA)');
+  for(const [j,d] of (drillsByPiece.get(c.id)||[]).entries())lines.push('(FURO '+(j+1)+' - PECA '+(i+1)+')','G0 '+xy(d.xy),'G1 Z'+v(-r.drill)+' '+df,lift);
   lines.push(lift,'G0 '+xy(c.legs[0].a));
   for(let k=1;k<=r.passes;k++){
    lines.push('(CORTE SOBRE A LINHA - PECA '+(i+1)+' - PASSADA '+k+'/'+r.passes+')','G1 Z'+v(-r.depth*k/r.passes)+' '+pf);
@@ -616,7 +619,7 @@ $('export').onclick=()=>{
     for(let p of state.pieces)board.append(svgEl('polygon',{points:poly(transformPts(p.part.outline,p)),fill:'#233746',stroke:'#8ba3b3','stroke-width':2}));
     for(let c of result.cuts)board.append(svgEl('polygon',{points:poly(c.path),fill:'none',stroke:'#52d5b0','stroke-width':4}));
     for(let d of result.drills)board.append(svgEl('circle',{cx:d.at[0],cy:d.at[1],r:7,fill:'#ffca70'}));
-    status.textContent=result.drills.length+' furo(s) antes do corte · '+result.cuts.length+' peça(s) × '+r.passes+' passadas. Os círculos do DXF marcam centros de furação; fresa de '+r.tool+' mm.'+(r.depth>r.thickness?' Atenção: corte '+(r.depth-r.thickness).toFixed(2)+' mm abaixo do MDF.':'');
+    status.textContent=result.drills.length+' furo(s) · '+result.cuts.length+' peça(s) × '+r.passes+' passadas. Ordem: furos e corte de cada peça antes da próxima. Os círculos do DXF marcam centros de furação; fresa de '+r.tool+' mm.'+(r.depth>r.thickness?' Atenção: corte '+(r.depth-r.thickness).toFixed(2)+' mm abaixo do MDF.':'');
     out.value=result.lines.join('\n');
     camReport=result.lines.join('\r\n')+'\r\n';
     $('camSave').disabled=false;$('camSendMach').disabled=false;$('camSendLAN').disabled=false;
