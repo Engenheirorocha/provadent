@@ -10,10 +10,10 @@ main{grid-template-columns:minmax(0,1fr);width:min(100%,950px)}header{max-width:
 <dialog id="productDialog"><div class="head"><h2 id="productTitle">Cadastrar produto</h2><button data-close="productDialog">Fechar</button></div><form id="productForm"><div class="fields"><label class="wide">Nome<input id="pname" required maxlength="100" placeholder="Porta-condimentos"></label><label class="wide">Arquivo DXF (mm; ASCII)<input id="dxfFile" type="file" accept=".dxf"></label><label class="wide">Foto opcional<input id="photoFile" type="file" accept="image/*"></label></div><p id="productInfo" class="muted">Importe contornos fechados. Círculos internos são preservados; furos de 3 mm são identificados apenas na prévia.</p><div id="productPreview"></div><p class="warning" id="productError"></p><div class="actions"><button class="primary" type="submit">Salvar produto</button><button class="danger" id="deleteProduct" type="button">Excluir produto</button></div></form></dialog>
 <dialog id="previewDialog"><div class="head"><h2>Prévia da ordem</h2><button data-close="previewDialog">Fechar</button></div><div id="previewText"></div><p class="warning">Esta é uma prévia geométrica, não um percurso CAM. Não executar na CNC.</p></dialog>
 <dialog id="camDialog"><div class="head"><h2>Teste de percurso · sem executar</h2><button data-close="camDialog">Fechar</button></div><p class="warning">SOMENTE PRÉVIA GRÁFICA. No Mach3, abra em Load G-Code com os acionamentos desabilitados. Não aperte Cycle Start. O arquivo contém movimentos e não está liberado para usinagem.</p><p id="camResult" role="status"></p><svg id="camBoard" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Centro da fresa em verde e centros de furação em amarelo"></svg><p class="footnote">Verde: centro da fresa sobre a linha original. Amarelo: centros dos furos. X fica negativo para dentro da chapa; Y cresce para cima. Zero XY: 10 mm abaixo do canto inferior direito. Z zero: topo do MDF.</p><label for="camCode" class="muted">Código de prévia (não executar)</label><textarea id="camCode" readonly spellcheck="false"></textarea><button id="camSave" disabled>Baixar .tap para prévia</button></dialog><dialog id="cloudDialog"><div class="head"><h2>Catálogo na nuvem</h2><button data-close="cloudDialog">Fechar</button></div><p>Só o catálogo sincroniza. A chapa, as peças na chapa e a receita continuam neste navegador.</p>
-<form id="cloudAuthForm"><label>E-mail do Supabase<input id="cloudEmail" type="email" autocomplete="email" required></label><label>Senha do catálogo<input id="cloudPassword" type="password" autocomplete="current-password" minlength="8" required></label>
+<form id="cloudAuthForm"><label>E-mail do Supabase<input id="cloudEmail" type="email" autocomplete="email" required></label><label>Senha do catálogo<input id="cloudPassword" type="password" autocomplete="current-password" minlength="8" required></label><label><input id="cloudKeep" type="checkbox" style="width:auto"> Manter conectado neste aparelho (só em aparelho pessoal)</label>
 <div class="actions"><button class="primary" id="cloudLogin" type="submit">Entrar</button><button id="cloudSignup" type="submit">Criar acesso</button></div>
 <small>No primeiro acesso, use o e-mail da sua conta do Supabase. Se receber uma confirmação, confirme e volte aqui para entrar. Use o mesmo login no PC e no celular.</small></form>
-<div class="toolbar" id="cloudOnline" hidden><small id="cloudMode"></small><button id="cloudLogout">Sair</button></div>
+<div class="toolbar" id="cloudOnline" hidden><small id="cloudMode"></small><button id="cloudRemember" type="button">Manter conectado neste aparelho</button><button id="cloudLogout">Sair</button></div>
 <div class="toolbar"><button id="copyV4">Copiar catálogo da versão anterior</button><button id="catalogImport">Importar catálogo de um backup</button><input type="file" accept=".json" id="catalogFile" hidden></div>
 <p class="footnote">Ao entrar, o catálogo local é enviado automaticamente. Editar atualiza a mesma peça, com histórico. A chapa não sincroniza.</p>
 <p id="cloudFeedback" role="status" aria-live="polite"></p></dialog>
@@ -165,7 +165,12 @@ function cleanCloudProduct(raw){
 }
 const catalogJSON=p=>JSON.stringify(cleanCloudProduct(p));
 
-const SK='rocha-cnc-v06-session';
+const SK='rocha-cnc-v06-session', RK='rocha-cnc-remember-v1';
+let remembered=false;
+function readAuth(area,key){try{const x=JSON.parse(area.getItem(key)||'null');return x?.access_token&&x?.refresh_token&&x?.user?.id&&Number.isFinite(x.exp)?x:null}catch{return null}}
+function writeRemember(){try{localStorage.setItem(RK,JSON.stringify(auth));remembered=true;return true}catch{return false}}
+function clearRemember(owner){try{if(readAuth(localStorage,RK)?.user.id===owner)localStorage.removeItem(RK)}catch{}}
+function storeTab(){try{sessionStorage.setItem(SK,JSON.stringify(auth))}catch{}}
 let auth=null,cloudRows=[],oldSync=null,busy=false,again=false,problem='',live=false,refresh,invalidLocal=0;
 const msg=x=>$('cloudFeedback').textContent=x;
 function cloudProductsVisible(){
@@ -177,7 +182,7 @@ function cloudProductsVisible(){
 function ui(){
  const status=auth?(problem||(busy?'Sincronizando…':live?'Catálogo sincronizado em tempo real':'Conectado · atualização automática')):'Entre para ativar a sincronização automática';
  const t=auth?status+' · '+cloudRows.length+' na nuvem':status;
- $('cloudBadge').textContent=t;$('cloudMode').textContent=t;$('cloudAuthForm').hidden=!!auth;$('cloudOnline').hidden=!auth;drawCatalog()
+ $('cloudBadge').textContent=t;$('cloudMode').textContent=t;$('cloudAuthForm').hidden=!!auth;$('cloudOnline').hidden=!auth;$('cloudRemember').hidden=!auth||remembered;drawCatalog()
 }
 const api='/rest/v1/rocha_catalog_live',cloudFields='product_id,revision,payload';
 async function req(path,method='GET',body,token,prefer){
@@ -187,13 +192,21 @@ async function req(path,method='GET',body,token,prefer){
 }
 function login(s){
  if(!s?.access_token||!s?.refresh_token||!s?.user?.id)throw Error('Confirme o e-mail e entre novamente.');
- auth={...s,exp:Date.now()+(s.expires_in??3600)*1000};try{sessionStorage.setItem(SK,JSON.stringify(auth))}catch{}
+ auth={...s,exp:Date.now()+(s.expires_in??3600)*1000};storeTab();if(remembered&&!writeRemember())remembered=false;
 }
-function logout(){auth=null;cloudRows=[];endSocket();try{sessionStorage.removeItem(SK)}catch{}}
+function logout(){const owner=auth?.user.id;auth=null;remembered=false;cloudRows=[];endSocket();clearRemember(owner);try{sessionStorage.removeItem(SK)}catch{}}
 async function token(){
  if(!auth)throw Error('Entre para sincronizar.');
  if(auth.exp<Date.now()+90000){
-  if(!refresh){const prior=auth;refresh=req('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:prior.refresh_token}).then(s=>{if(auth===prior){login(s);if(live)frame('access_token',{access_token:auth.access_token})}}).catch(e=>{if(auth===prior&&[400,401,403].includes(e.status))logout();throw e}).finally(()=>{refresh=null})}
+  if(!refresh){const prior=auth,keep=remembered;const renew=async()=>{
+   if(auth!==prior)return;
+   if(keep){const saved=readAuth(localStorage,RK);if(saved?.user.id!==prior.user.id){logout();throw Error('Entre para sincronizar.')}if(saved.exp>Date.now()+90000){auth=saved;storeTab();return}}
+   const s=await req('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:prior.refresh_token});
+   if(auth===prior&&(!keep||readAuth(localStorage,RK)?.user.id===prior.user.id)){login(s);if(live)frame('access_token',{access_token:auth.access_token})}
+  };
+  refresh=(keep&&navigator.locks?.request?navigator.locks.request(RK,renew):renew()).catch(e=>{
+   if(auth===prior&&[400,401,403].includes(e.status)){const saved=keep?readAuth(localStorage,RK):null;if(saved?.user.id===prior.user.id&&saved.exp>Date.now()+90000&&saved.refresh_token!==prior.refresh_token){auth=saved;storeTab();return}logout()}throw e
+  }).finally(()=>{refresh=null})}
   await refresh
  }
  if(!auth)throw Error('Entre para sincronizar.');return auth.access_token
@@ -299,16 +312,23 @@ $('cloudOpen').onclick=()=>{$('cloudDialog').showModal();ui();if(auth)sync()};
 let doingAuth=false;
 $('cloudAuthForm').onsubmit=e=>{
  e.preventDefault();if(doingAuth)return;doingAuth=true;
- const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value,signup=e.submitter?.id==='cloudSignup';$('cloudPassword').value='';
+ const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value,signup=e.submitter?.id==='cloudSignup',keep=$('cloudKeep').checked;$('cloudPassword').value='';
  doUI(async()=>{msg('Conectando…');const v=await req(signup?'/auth/v1/signup':'/auth/v1/token?grant_type=password','POST',{email,password});
- if(signup&&!v?.access_token){msg('Confirme o e-mail e volte para entrar.');return}login(v);seed();ui();connect();await sync()}).finally(()=>doingAuth=false)
+ if(signup&&!v?.access_token){msg('Confirme o e-mail e volte para entrar.');return}login(v);const previous=readAuth(localStorage,RK);if(previous&&(!keep||previous.user.id!==auth.user.id))clearRemember(previous.user.id);if(keep)writeRemember();seed();ui();connect();await sync()}).finally(()=>doingAuth=false)
 };
+$('cloudRemember').onclick=()=>{if(auth){const prior=readAuth(localStorage,RK);if(prior&&prior.user.id!==auth.user.id)clearRemember(prior.user.id);const ok=writeRemember();ui();msg(ok?'Este aparelho continuará conectado. Use Sair para desconectar.':'Este navegador não permitiu guardar a conexão.')}};
 $('cloudLogout').onclick=()=>doUI(async()=>{const t=auth?.access_token;logout();problem='';ui();msg('Você saiu. O catálogo local foi mantido.');if(t)await req('/auth/v1/logout?scope=local','POST',undefined,t)});
 $('copyV4').onclick=()=>doUI(async()=>{msg(merge(oldList())+' produto(s) recuperados. A origem continua intacta.');ui();if(auth)await sync()});
 $('catalogImport').onclick=()=>$('catalogFile').click();
 $('catalogFile').onchange=e=>doUI(async()=>{const f=e.target.files[0];if(!f)return;try{if(f.size>10000000)throw Error('Backup acima de 10 MB.');msg(merge(JSON.parse(await f.text()).products)+' produto(s) copiados sem mexer na chapa.');ui();if(auth)await sync()}finally{e.target.value=''}});
 function cloudBoot(){
- try{const x=JSON.parse(sessionStorage.getItem(SK)||'null');if(x?.access_token&&x?.refresh_token&&x?.user?.id)auth=x}catch{}
+ const tab=readAuth(sessionStorage,SK),saved=readAuth(localStorage,RK);
+ auth=tab&&saved?.user.id!==tab.user.id?tab:(saved||tab);
+ remembered=!!saved&&auth===saved;if(remembered)storeTab();
+ window.addEventListener('storage',e=>{if(e.key!==RK||!remembered||!auth)return;
+  const x=readAuth(localStorage,RK);if(x?.user.id!==auth.user.id){logout();problem='';ui();return}
+  if(x.exp>=auth.exp&&x.access_token!==auth.access_token){auth=x;storeTab();if(live)frame('access_token',{access_token:auth.access_token})}
+ });
  ui();if(auth){seed();connect();sync()}
  window.addEventListener('online',()=>{connect();sync()});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&auth){connect();sync()}});
