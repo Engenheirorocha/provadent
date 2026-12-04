@@ -1,0 +1,46 @@
+name: Validate Windows Mach3 receiver
+on:
+  push:
+    branches: [rocha-cnc-conector-nativo-validacao]
+    paths: [mach3-native/Receiver.cs, .github/workflows/rocha-native-check.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Compile Windows x86 and run offline G-code tests
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $env:GITHUB_WORKSPACE 'mach3-native\out'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          $exe = Join-Path $out 'Rocha-CNC-Receber.exe'
+          $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe'
+          & $csc /nologo /target:winexe /platform:x86 /optimize+ /r:System.Net.Http.dll /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.CSharp.dll "/out:$exe" 'mach3-native\Receiver.cs'
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path $exe)) { throw 'Build failed' }
+          $t = Start-Process -FilePath $exe -ArgumentList '--self-test' -Wait -PassThru
+          if ($t.ExitCode -ne 0) { throw 'G-code validation tests failed' }
+      - name: Scan compiled output with active Microsoft Defender
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $mp = Get-MpComputerStatus
+          if (!$mp.AntivirusEnabled -or !$mp.RealTimeProtectionEnabled) { throw 'Defender not active; cannot clear the release gate' }
+          Update-MpSignature
+          $exe = Join-Path $env:GITHUB_WORKSPACE 'mach3-native\out\Rocha-CNC-Receber.exe'
+          $platform = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform" -Directory | Sort-Object Name -Descending | Select-Object -First 1
+          if (!$platform) { throw 'Defender command-line scanner not found' }
+          $scanner = Join-Path $platform.FullName 'MpCmdRun.exe'
+          $scan = Start-Process -FilePath $scanner -ArgumentList ('-Scan -ScanType 3 -File "'+$exe+'"') -Wait -PassThru -NoNewWindow
+          if ($scan.ExitCode -ne 0 -or !(Test-Path $exe)) { throw 'Defender scan did not pass; no artifact will be published' }
+          Get-FileHash $exe -Algorithm SHA256
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rocha-cnc-receiver-windows-evaluation
+          path: mach3-native/out/Rocha-CNC-Receber.exe
+          if-no-files-found: error
+          retention-days: 5
