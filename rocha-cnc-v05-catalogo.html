@@ -130,13 +130,22 @@ while(chains.length){
  let part=mkPart('Componente '+(parts.length+1),outer,loops.filter(h=>h.parent===i).map(h=>({points:h.points.map(flip),diameter:h.diameter??approximateCircleDiameter(h.points)})));
  part.legs=l.legs.map(s=>({a:norm(s.a),b:norm(s.b),...(s.center?{center:norm(s.center),sweep:-s.sweep}:{})}));parts.push(part)
 }}if(parts.length>100)throw Error('Limite: 100 componentes por produto.');return {parts,unitless:units===0}}
-function openProduct(p){editing=p?.id??null;oldSync=p?.sync?clone(p.sync):null;imported=p?clone(p.parts):null;photo=p?.photo??null;$('productTitle').textContent=p?'Editar produto':'Cadastrar produto';$('pname').value=p?.name??'';$('dxfFile').value='';$('photoFile').value='';$('productError').textContent='';$('deleteProduct').hidden=!p||!!p.sync?.revision;showProductPreview();$('productDialog').showModal()}
+function openProduct(p){editing=p?.id??null;oldSync=p?.sync?clone(p.sync):null;imported=p?clone(p.parts):null;photo=p?.photo??null;$('productTitle').textContent=p?'Editar produto':'Cadastrar produto';$('pname').value=p?.name??'';$('dxfFile').value='';$('photoFile').value='';$('productError').textContent='';$('deleteProduct').hidden=!p;showProductPreview();$('productDialog').showModal()}
 function showProductPreview(){let root=$('productPreview');root.replaceChildren();if(imported){root.append(renderThumb(imported));let t=document.createElement('p');t.textContent=imported.length+' componente(s) • '+imported.map(p=>p.w.toFixed(1)+' × '+p.h.toFixed(1)+' mm').join(' / ');root.append(t)}}
 $('newProduct').onclick=()=>openProduct(null);
 $('dxfFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let r=parseDXF(await f.text());if(r.unitless&&!confirm('DXF sem unidade declarada. Confirmar que as coordenadas estão em milímetros?'))throw Error('Importação cancelada.');imported=r.parts;if(!$('pname').value)$('pname').value=f.name.replace(/\.dxf$/i,'');$('productError').textContent='';showProductPreview()}catch(err){imported=null;$('productError').textContent=err.message;showProductPreview()}};
 $('photoFile').onchange=e=>{let f=e.target.files[0];if(!f)return;if(f.size>800000){$('productError').textContent='Foto acima de 800 kB. Reduza o tamanho.';return}let reader=new FileReader();reader.onload=()=>{photo=reader.result;$('productError').textContent=''};reader.readAsDataURL(f)};
 $('productForm').onsubmit=e=>{e.preventDefault();if(!imported){$('productError').textContent='Importe um DXF válido.';return}let old=cloudProductsVisible().find(p=>p.id===editing),p={id:editing||uid(),name:$('pname').value.trim(),parts:clone(imported),photo,demo:!!old?.demo&&!$('dxfFile').files.length};if(!p.name)return;if(oldSync){p.sync={...oldSync,dirty:true};if(oldSync.conflict){p.sync={owner:oldSync.owner,id:'local-'+uid(),revision:0,dirty:true};p.name=p.name.slice(0,86)+' (cópia local)'}}const idx=state.products.findIndex(x=>x.id===p.id);if(idx>=0)state.products[idx]=p;else state.products.push(p);save();drawCatalog();$('productDialog').close();say('Produto salvo neste navegador: '+p.name);cloudAfterSave(p)};
-$('deleteProduct').onclick=()=>{if(!editing||!confirm('Excluir da biblioteca? As peças da chapa não serão alteradas.'))return;state.products=state.products.filter(p=>p.id!==editing);save();drawCatalog();$('productDialog').close();say('Produto excluído do catálogo.')};
+$('deleteProduct').onclick=async()=>{
+ const p=cloudProductsVisible().find(x=>x.id===editing),button=$('deleteProduct');if(!p||button.disabled)return;
+ const remote=!!p.sync?.revision;
+ if(remote&&auth?.user.id!==p.sync.owner){$('productError').textContent='Entre na conta do catálogo para excluir este produto.';return}
+ if(!confirm(remote?'Excluir do catálogo em todos os aparelhos? As peças da chapa não serão alteradas.':'Excluir da biblioteca deste aparelho? As peças da chapa não serão alteradas.'))return;
+ button.disabled=true;$('productError').textContent='';
+ try{if(remote)await archiveCloudProduct(p);
+ state.products=state.products.filter(x=>x.id!==p.id);save();drawCatalog();if(editing===p.id)$('productDialog').close();say('Produto excluído do catálogo. A chapa não foi alterada.');
+ }catch(e){$('productError').textContent=e.message}finally{button.disabled=false}
+};
 $('preview').onclick=()=>{let active=state.pieces.filter(p=>(p.status==='pending'||p.status==='redo')&&(!selected.size||selected.has(p.id))), waiting=state.pieces.filter(p=>p.status==='check').length,root=$('previewText');root.replaceChildren();let summary=document.createElement('p');summary.textContent=active.length+' peça(s) pendentes ou para retrabalho; '+state.pieces.filter(p=>p.status==='done').length+' já usinada(s) e '+waiting+' em conferência, fora da ordem.';root.append(summary);if(selected.size){let note=document.createElement('p');note.textContent='Prévia apenas da seleção.';root.append(note)}let r=state.recipe;let recipe=document.createElement('p');recipe.textContent=`Receita: fresa ${r.tool} mm • ${r.passes} passadas de ${(r.depth/r.passes).toFixed(3)} mm • avanço ${r.feed} mm/s.`;root.append(recipe);for(let p of active){let t=document.createElement('p');t.textContent=`${p.status==='redo'?'RETRABALHO':'NOVA'} • ${p.productName} / ${p.part.name} • X ${p.x.toFixed(2)}, Y ${p.y.toFixed(2)} • ${p.rot}° • ${p.part.holes.filter(h=>Math.abs((h.diameter??Infinity)-3)<=r.tolerance+1e-9).length} marcador(es) de furação`;root.append(t)}$('previewDialog').showModal()};
 $('backup').onclick=()=>{let url=URL.createObjectURL(new Blob([JSON.stringify({...state,products:state.products.filter(p=>!p.cloudOwner),schema:5},null,2)],{type:'application/json'}));let a=document.createElement('a');a.href=url;a.download='rocha-cnc-v05-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);say('Backup solicitado ao navegador.')};
 $('restore').onclick=()=>$('restoreFile').click();$('restoreFile').onchange=async e=>{try{let s=JSON.parse(await e.target.files[0].text());if(s.schema!==5||!s.recipe||!Array.isArray(s.products)||!Array.isArray(s.pieces)||!s.sheet||Object.keys(defaults).some(k=>!Number.isFinite(s.recipe[k]))||s.products.some(p=>!Array.isArray(p.parts)||!p.parts.length)||s.recipe.margin<60||s.recipe.gap<8||s.pieces.some(p=>!p.part||typeof p.unit!=='string'||!['pending','check','done','redo'].includes(p.status)))throw Error('Backup inválido ou de outra versão. Use um backup exportado pela v0.5.');if(!confirm('Substituir a biblioteca e chapa atuais pelo backup?'))return;state=s;selected.clear();save();drawCatalog();render();say('Backup restaurado. Confira posição física antes de continuar.')}catch(err){say('Falha ao restaurar: '+err.message)}finally{e.target.value=''}};
@@ -173,18 +182,23 @@ function clearRemember(owner){try{if(readAuth(localStorage,RK)?.user.id===owner)
 function storeTab(){try{sessionStorage.setItem(SK,JSON.stringify(auth))}catch{}}
 let auth=null,cloudRows=[],oldSync=null,busy=false,again=false,problem='',live=false,refresh,invalidLocal=0;
 const msg=x=>$('cloudFeedback').textContent=x;
+const activeCloud=()=>cloudRows.filter(p=>!p.archived);
+function archivedProduct(p,owner){if(!owner||p.demo)return false;
+ if(p.sync?.id)return p.sync.owner===owner&&cloudRows.some(q=>q.archived&&q.sync.id===p.sync.id);
+ try{const hash=catalogJSON(p);return cloudRows.some(q=>q.archived&&catalogJSON(q)===hash)&&!activeCloud().some(q=>catalogJSON(q)===hash)}catch{return false}
+}
 function cloudProductsVisible(){
- const owner=auth?.user.id,local=state.products.filter(p=>!owner||!p.sync?.owner||p.sync.owner===owner);
+ const owner=auth?.user.id,local=state.products.filter(p=>(!owner||!p.sync?.owner||p.sync.owner===owner)&&!archivedProduct(p,owner));
  const keys=new Set(local.filter(p=>p.sync?.owner===owner).map(p=>p.sync?.id)),seen=new Set();
  for(const p of local)if(!p.demo)try{seen.add(catalogJSON(p))}catch{}
- return local.concat(cloudRows.filter(p=>!keys.has(p.sync.id)&&!seen.has(catalogJSON(p))));
+ return local.concat(activeCloud().filter(p=>!keys.has(p.sync.id)&&!seen.has(catalogJSON(p))));
 }
 function ui(){
  const status=auth?(problem||(busy?'Sincronizando…':live?'Catálogo sincronizado em tempo real':'Conectado · atualização automática')):'Entre para ativar a sincronização automática';
- const t=auth?status+' · '+cloudRows.length+' na nuvem':status;
+ const t=auth?status+' · '+activeCloud().length+' na nuvem':status;
  $('cloudBadge').textContent=t;$('cloudMode').textContent=t;$('cloudAuthForm').hidden=!!auth;$('cloudOnline').hidden=!auth;$('cloudRemember').hidden=!auth||remembered;drawCatalog()
 }
-const api='/rest/v1/rocha_catalog_live',cloudFields='product_id,revision,payload';
+const api='/rest/v1/rocha_catalog_live',cloudFields='product_id,revision,payload,archived_at';
 async function req(path,method='GET',body,token,prefer){
  const headers={apikey:CLOUD_KEY};if(body!==undefined)headers['Content-Type']='application/json';if(token)headers.Authorization='Bearer '+token;if(prefer)headers.Prefer=prefer;
  const r=await fetch(CLOUD_URL+path,{method,headers,...(body!==undefined?{body:JSON.stringify(body)}:{})});const v=await r.json().catch(()=>null);
@@ -213,7 +227,7 @@ async function token(){
 }
 function row(x,owner){
  if(!/^[A-Za-z0-9_-]{1,128}$/.test(x?.product_id??'')||!Number.isInteger(x.revision)||x.revision<1)throw Error('Registro inválido no catálogo.');
- return {...cleanCloudProduct(x.payload),id:'cloud-'+x.product_id,cloudOwner:owner,demo:false,sync:{id:x.product_id,revision:x.revision,owner,dirty:false}}
+ return {...cleanCloudProduct(x.payload),id:'cloud-'+x.product_id,cloudOwner:owner,demo:false,archived:!!x.archived_at,sync:{id:x.product_id,revision:x.revision,owner,dirty:false}}
 }
 async function pull(t,owner){
  let a=[];for(let off=0;off<1000;off+=100){const b=await req(api+'?select='+cloudFields+'&order=product_id.asc&limit=100&offset='+off,'GET',undefined,t);
@@ -222,7 +236,8 @@ async function pull(t,owner){
  throw Error('Catálogo acima do limite; os arquivos locais foram mantidos.')
 }
 function reconcile(owner){
- const byId=new Map(cloudRows.map(p=>[p.sync.id,p])),byHash=new Map(cloudRows.map(p=>[catalogJSON(p),p]));
+ const visible=activeCloud(),byId=new Map(visible.map(p=>[p.sync.id,p])),byHash=new Map(visible.map(p=>[catalogJSON(p),p]));
+ state.products=state.products.filter(p=>!archivedProduct(p,owner)||p.sync?.dirty);
  for(let i=0;i<state.products.length;i++){
   const p=state.products[i];if(p.demo||p.sync?.owner&&p.sync.owner!==owner)continue;
   let hash;
@@ -230,6 +245,16 @@ function reconcile(owner){
   if(!p.sync){const same=byHash.get(hash);p.sync=same?{...same.sync}:{id:'local-'+uid(),owner,revision:0,dirty:true}}
   else if(!p.sync.dirty){const q=byId.get(p.sync.id);if(q&&q.sync.revision>p.sync.revision)state.products[i]={...cleanCloudProduct(q),id:p.id,demo:false,sync:{...q.sync}}}
  }save()
+}
+async function archiveCloudProduct(p){
+ const owner=p.sync.owner,t=await token();if(auth?.user.id!==owner)throw Error('Entre na conta do catálogo novamente.');
+ const path=api+'?select='+cloudFields+'&product_id=eq.'+encodeURIComponent(p.sync.id);
+ const out=await req(path+'&archived_at=is.null&revision=eq.'+p.sync.revision,'PATCH',{archived_at:new Date().toISOString()},t,'return=representation');
+ if(auth?.user.id!==owner)throw Error('A conta mudou. Reabra o catálogo para conferir.');
+ if(!out?.[0]?.archived_at){await sync();throw Error('O produto mudou em outro aparelho. Abra o produto de novo para conferir.')}
+ const item=row(out[0],owner);cloudRows=cloudRows.filter(q=>q.sync.id!==item.sync.id).concat(item);
+ state.products=state.products.filter(q=>q.id===p.id||!archivedProduct(q,owner)||q.sync?.dirty);
+ ui();sync();
 }
 async function push(p,t,owner){
  const m={...p.sync},data=cleanCloudProduct(p),path=api+'?select='+cloudFields,filter='&product_id=eq.'+encodeURIComponent(m.id);
@@ -247,13 +272,13 @@ async function sync(){
  try{do{
   again=false;const o=auth?.user.id;if(!o)break;const t=await token();await pull(t,o);if(auth?.user.id!==o)break;invalidLocal=0;reconcile(o);
   let wrote=false;
-  for(const p of state.products.filter(x=>!x.demo&&x.sync?.owner===o&&x.sync.dirty&&!x.sync.conflict)){
+  for(const p of state.products.filter(x=>!x.demo&&x.sync?.owner===o&&x.sync.dirty&&!x.sync.conflict&&!archivedProduct(x,o))){
    try{wrote=(await push(p,t,o))||wrote}catch(e){if(!e.status||[401,403].includes(e.status)||e.status>=500)throw e;problem='Produto salvo localmente; não enviado';msg(e.message)}
    if(auth?.user.id!==o)break;
   }
   if(auth?.user.id===o&&wrote)await pull(t,o);
   if(state.products.some(x=>x.sync?.owner===o&&x.sync.conflict)){problem='Edição concorrente; rascunho preservado';msg('Abra Editar rascunho e salve para guardar uma cópia, sem apagar a edição do outro aparelho.')}
-  else if(invalidLocal){problem=invalidLocal+' produto(s) incompatível(is), mantido(s) neste navegador';msg(problem+'. Os outros produtos sincronizam normalmente.')}else if(!problem)msg(cloudRows.length+' produto(s) na nuvem. A chapa não foi alterada.');
+  else if(invalidLocal){problem=invalidLocal+' produto(s) incompatível(is), mantido(s) neste navegador';msg(problem+'. Os outros produtos sincronizam normalmente.')}else if(!problem)msg(activeCloud().length+' produto(s) na nuvem. A chapa não foi alterada.');
  }while(again&&auth)}catch(e){problem=e.message;msg(e.message+' Os dados locais ficaram intactos.')}
  finally{busy=false;ui()}
 }
