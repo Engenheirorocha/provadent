@@ -110,6 +110,38 @@ function compactGrid(part,existing,r,m,g,placed){
  }
  return null;
 }
+function repeatRowPlan(items,r,g,m){
+ if(!items.length||items.length>100||r.width!==900||r.height!==1300||r.gap!==5||r.margin!==5)return null;
+ const part=items[0].part, identity=JSON.stringify(part);
+ if(items.some(p=>p.status!=='pending'||JSON.stringify(p.part)!==identity))return null;
+ const grids=[ [0,180], [180,0], [90,270], [270,90] ];
+ let best=null;
+ for(const pair of grids)for(const shift of [0,12,-12,24,-24]){
+  const shapes=pair.map(rot=>nestShape({part,rot,x:0,y:0})),pad=Math.max(shapes[0].pad,shapes[1].pad);
+  const w=Math.max(...shapes.map(s=>s.b.w))+2*pad,stepX=w+g+.008+Math.abs(shift),cols=Math.floor((r.width-2*m+g+.008-Math.abs(shift))/stepX);
+  if(cols<1)continue;
+  const x0=(r.width-((cols-1)*stepX+w))/2;
+  const rows=[];
+  for(let j=0;j<Math.ceil(items.length/cols);j++){
+   const s=shapes[j%2],offsetX=x0+pad-s.b.minX+(j%2?shift/2:-shift/2);
+   let lo=rows.length?rows.at(-1).top+.01:m,hi=lo;
+   const pos=y=>({part,rot:pair[j%2],x:offsetX,y:y+pad-s.b.minY});
+   const fits=y=>{const p=pos(y),b=nestShape(p);return rows.every(q=>!nestOverlap(b,q.shape,g)&&(cols===1||(!nestOverlap(b,q.shape,g,stepX)&&!nestOverlap(b,q.shape,g,-stepX))))};
+   while(hi<=r.height&& !fits(hi))hi+=8;
+   if(hi>r.height)break;
+   if(hi>lo){for(let k=0;k<15;k++){const mid=(lo+hi)/2;if(fits(mid))hi=mid;else lo=mid}hi+=.004}
+   const p=pos(hi),b=nestShape(p);
+   if(!fits(hi)||!nestWithin(b,r,m))break;
+   rows.push({top:hi,position:p,shape:b});
+  }
+  if(rows.length*cols<items.length)continue;
+  const plan=items.map((p,i)=>{const t=rows[Math.floor(i/cols)].position;return {...p,rot:t.rot,x:t.x+(i%cols)*stepX,y:t.y}});
+  const b=plan.map(nestShape);if(b.some((q,i)=>!nestWithin(q,r,m)||b.slice(0,i).some(s=>nestOverlap(q,s,g))))continue;
+  const use=Math.max(...b.map(s=>s.b.maxY+s.pad));
+  if(!best||use<best.use)best={plan,use,cols,rows:rows.length};
+ }
+ return best?.plan??null;
+}
 function place(part,existing){
  const r=state.recipe,g=clearance(),m=border(),placed=existing.map(nestShape);let best=null;
  const grid=compactGrid(part,existing,r,m,g,placed);if(grid)return grid;
@@ -142,7 +174,14 @@ function newInstance(part,product,unit=uid()){return {id:uid(),unit,productId:pr
 function appendBatch(batch){
 if(state.pieces.length+batch.length>250){say('Limite do protótipo: 250 peças por chapa.');return false}
 function fit(base,items){let result=base.slice();for(const p of items){let pos=place(p.part,result);if(!pos)return null;result.push({...p,...pos})}return result}
-let current;try{current=fit(state.pieces,batch)}catch(e){say(e.message+' A chapa não mudou.');return false}
+let current;try{
+ const all=state.pieces.concat(batch),part=all[0]?.part,r=state.recipe,g=clearance(),m=border();
+ if(part&&part.w>220&&part.h>220&&part.w<300&&part.h<300&&r.margin===5&&r.gap===5){
+  const cols=Math.floor((r.width-2*m+g)/(part.w+g)),rows=Math.floor((r.height-2*m+g)/(part.h+g));
+  if(all.length>cols*rows)current=repeatRowPlan(all,r,g,m);
+ }
+ if(!current)current=fit(state.pieces,batch);
+}catch(e){say(e.message+' A chapa não mudou.');return false}
 if(!current){let fixed=state.pieces.filter(p=>p.status!=='pending'),pending=state.pieces.filter(p=>p.status==='pending').concat(batch);
 pending.sort((a,b)=>b.part.w*b.part.h-a.part.w*a.part.h);
 let packed;try{packed=fit(fixed,pending)}catch(e){say(e.message+' A chapa não mudou.');return false}
