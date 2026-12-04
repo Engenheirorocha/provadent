@@ -1,0 +1,44 @@
+' Prototype for a Mach3 screen button. Do not use before validating on the target profile.
+' Set this to the exact folder linked in the Rocha CNC browser receiver.
+Sub Main()
+    Dim p, fs, f, head, steps, line, n, age, g4
+    p = "C:\Rocha CNC\Rocha-CNC-PENDENTE.tap"
+    If IsMoving() Or IsLoading() Then
+        Message "Rocha CNC: Mach3 ocupado."
+        Exit Sub
+    End If
+    If GetOEMLED(800) = 0 Or GetOEMLED(803) = 0 Or GetOEMLED(804) <> 0 Or GetOEMLED(805) <> 0 Or GetOEMLED(11) <> 0 Then
+        Message "Rocha CNC: carregue somente em RESET, ocioso, com spindle parado."
+        Exit Sub
+    End If
+    Set fs = CreateObject("Scripting.FileSystemObject")
+    If Not fs.FileExists(p) Then
+        Message "Rocha CNC: nenhum arquivo preparado."
+        Exit Sub
+    End If
+    age = DateDiff("s", fs.GetFile(p).DateLastModified, Now)
+    If age < 0 Or age > 600 Then
+        Message "Rocha CNC: arquivo expirado. Envie novamente do celular."
+        Exit Sub
+    End If
+    Set f = fs.OpenTextFile(p, 1, False, 0)
+    head = f.ReadLine
+    n = 0
+    steps = Array("", "", "", "", "", "", "")
+    Do While Not f.AtEndOfStream And n < 7
+        line = Trim(f.ReadLine)
+        If Len(line) > 0 And Left(line, 1) <> "(" Then
+            steps(n) = line
+            n = n + 1
+        End If
+    Loop
+    f.Close
+    g4 = steps(6)
+    If head <> "(ROCHA CNC - USINAGEM - SPINDLE LIGA)" Or n <> 7 Or steps(0) <> "G21 G17 G90 G94 G40 G80" Or steps(1) <> "G91.1" Or steps(2) <> "G61" Or steps(3) <> "M05" Or Left(steps(4), 4) <> "G0 Z" Or Val(Mid(steps(4), 5)) <= 0 Or steps(5) <> "S18000 M03" Or (g4 <> "G04 P7" And g4 <> "G04 P7000") Then
+        Message "Rocha CNC: cabecalho rejeitado."
+        Exit Sub
+    End If
+    If IsMoving() Or IsLoading() Or GetOEMLED(800) = 0 Or GetOEMLED(803) = 0 Or GetOEMLED(804) <> 0 Or GetOEMLED(805) <> 0 Or GetOEMLED(11) <> 0 Then Exit Sub
+    LoadFile(p)
+    Message "Rocha CNC: confira o programa carregado. Nenhum ciclo foi iniciado."
+End Sub
