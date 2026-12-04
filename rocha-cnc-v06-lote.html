@@ -35,25 +35,105 @@ function svgEl(tag,attrs={}){let e=document.createElementNS(NS,tag);Object.entri
 function poly(pts){return pts.map(p=>p.join(',')).join(' ')}
 function renderThumb(parts){let svg=svgEl('svg',{viewBox:'0 0 110 78','aria-hidden':'true'});parts=(Array.isArray(parts)?parts:[]).filter(p=>p&&Array.isArray(p.outline)&&p.outline.length>=3&&Number.isFinite(p.w)&&Number.isFinite(p.h)&&p.w>0&&p.h>0);if(!parts.length)return svg;let cols=Math.min(parts.length,3),rows=Math.ceil(parts.length/cols);parts.slice(0,12).forEach((p,i)=>{let cw=100/cols,ch=68/rows,scale=Math.min((cw-5)/p.w,(ch-5)/p.h);let g=svgEl('g',{transform:`translate(${5+(i%cols)*cw+(cw-p.w*scale)/2},${5+Math.floor(i/cols)*ch+(ch-p.h*scale)/2}) scale(${scale})`});g.append(svgEl('polygon',{points:poly(p.outline),fill:'#94714d',stroke:'#e5c79e','stroke-width':1/scale}));svg.append(g)});return svg}
 function drawCatalog(){const root=$('catalog');root.replaceChildren();for(const p of cloudProductsVisible()){let box=document.createElement('div');box.className='catalog-item';let b=document.createElement('button');b.className='product';if(p.photo){let img=document.createElement('img');img.src=p.photo;img.alt='';b.append(img)}else b.append(renderThumb(p.parts));let t=document.createElement('strong');t.textContent=p.name;b.append(t);let sub=document.createElement('small');sub.textContent=(p.parts?.length??0)+' peça(s)'+(p.demo?' • exemplo':p.cloudOwner?' • nuvem':'');b.append(sub);b.onclick=()=>{try{cleanCloudProduct(p);addProduct(p)}catch(e){say('Produto preservado, mas não pode entrar na chapa: '+e.message)}};box.append(b);let edit=document.createElement('button');edit.className='edit';edit.textContent='Editar';edit.onclick=()=>openProduct(p);if(p.sync?.conflict)edit.textContent='Editar rascunho';box.append(edit);root.append(box)}}
-function dims(p){return p.rot===90?{w:p.part.h,h:p.part.w}:{w:p.part.w,h:p.part.h}}
+function dims(p){return p.rot%180===90?{w:p.part.h,h:p.part.w}:{w:p.part.w,h:p.part.h}}
 function clearance(){return Math.max(8,state.recipe.gap,2*state.recipe.tool)}
 function border(){return Math.max(60,state.recipe.margin)+state.recipe.tool}
-function place(part,existing){let r=state.recipe,g=clearance(),m=border(),xs=[m],ys=[m];for(let p of existing){let d=dims(p);xs.push(p.x+d.w+g);ys.push(p.y+d.h+g)}xs=[...new Set(xs)].sort((a,b)=>a-b);ys=[...new Set(ys)].sort((a,b)=>a-b);let best=null;for(let y of ys)for(let x of xs)for(let rot of [0,90]){let w=rot?part.h:part.w,h=rot?part.w:part.h;if(x+w>r.width-m+1e-7||y+h>r.height-m+1e-7)continue;if(existing.some(p=>{let d=dims(p);return x<p.x+d.w+g-1e-7&&x+w+g>p.x+1e-7&&y<p.y+d.h+g-1e-7&&y+h+g>p.y+1e-7}))continue;let score=y*r.width+x+0.0001*(rot?1:0);if(!best||score<best.score)best={x,y,rot,score}}return best}
+const NEST_ERR=.06,NEST_EPS=1e-7,nestCache=new WeakMap();
+function nestPoly(part){
+ if(nestCache.has(part))return nestCache.get(part);
+ const raw=part.legs, pts=[];let pad=0;
+ if(raw?.length){
+  for(let i=0;i<raw.length;i++){
+   const e=raw[i],next=raw[(i+1)%raw.length];
+   if(Math.hypot(e.b[0]-next.a[0],e.b[1]-next.a[1])>.0011)throw Error('Contorno aberto no encaixe.');
+   pts.push(e.a);
+   if(e.center){
+    const [cx,cy]=e.center,r=Math.hypot(e.a[0]-cx,e.a[1]-cy),ang=Math.atan2(e.a[1]-cy,e.a[0]-cx);
+    if(!(r>0)||!Number.isFinite(e.sweep)||Math.abs(e.sweep)>2*Math.PI+1e-8||Math.hypot(cx+r*Math.cos(ang+e.sweep)-e.b[0],cy+r*Math.sin(ang+e.sweep)-e.b[1])>.003)throw Error('Arco inconsistente no encaixe.');
+    const n=Math.max(1,Math.ceil(Math.abs(e.sweep)*Math.sqrt(r/(8*.05))));
+    if(pts.length+n>4000)throw Error('Contorno muito detalhado para o encaixe.');
+    for(let k=1;k<n;k++){let a=ang+e.sweep*k/n;pts.push([cx+r*Math.cos(a),cy+r*Math.sin(a)])}
+    pad=NEST_ERR;
+   }
+  }
+ }else pts.push(...part.outline);
+ if(pts.length<3||pts.length>4000||pts.some(q=>!q.every(Number.isFinite)))throw Error('Contorno inválido no encaixe.');
+ const b=bounds(pts),keys=raw?.length?raw.map(e=>e.a):pts;
+ function thin(axis){
+  const a=[...new Set(keys.map(v=>v[axis]).map(v=>Math.round(v*1000)/1000))].sort((u,v)=>u-v);
+  return a.length<=8?a:a.filter((_,i)=>i===0||i===a.length-1||i%Math.ceil(a.length/7)===0);
+ }
+ const g={pts,pad,anchorsX:[b.minX,b.maxX,...thin(0)],anchorsY:[b.minY,b.maxY,...thin(1)]};nestCache.set(part,g);return g
+}
+function nestShape(p){
+ const g=nestPoly(p.part),pts=transformPts(g.pts,p),b=bounds(pts),q=g.pad;
+ const seg=pts.map((u,i)=>{const v=pts[(i+1)%pts.length];return [u,v,Math.min(u[0],v[0]),Math.min(u[1],v[1]),Math.max(u[0],v[0]),Math.max(u[1],v[1])]});
+ const xs=[],ys=[];for(const x of g.anchorsX)for(const y of g.anchorsY){const a=transformPt(x,y,p);xs.push(a[0]);ys.push(a[1])}
+ return {pts,b,pad:q,seg,xs:[b.minX,b.maxX,...new Set(xs)],ys:[b.minY,b.maxY,...new Set(ys)]}
+}
+function nestOverlap(a,b,g,dx=0,dy=0){
+ const gap=g+a.pad+b.pad+NEST_EPS,U=a.b,V=b.b;
+ if(U.maxX+dx+gap<V.minX||V.maxX+gap<U.minX+dx||U.maxY+dy+gap<V.minY||V.maxY+gap<U.minY+dy)return false;
+ const G2=gap*gap,turn=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+ function dist(p,u,v){const x=v[0]-u[0],y=v[1]-u[1],d=x*x+y*y,k=d?Math.max(0,Math.min(1,((p[0]-u[0])*x+(p[1]-u[1])*y)/d)):0;return (p[0]-u[0]-k*x)**2+(p[1]-u[1]-k*y)**2}
+ for(const [u,v,l,t,r,z] of a.seg){
+  const lx=l+dx,ty=t+dy,rx=r+dx,zx=z+dy;let P,Q;
+  for(const [s,w,L,T,R,Z] of b.seg){
+   if(rx+gap<L||R+gap<lx||zx+gap<T||Z+gap<ty)continue;
+   P??=[u[0]+dx,u[1]+dy]; Q??=[v[0]+dx,v[1]+dy];
+   if((turn(P,Q,s)>0)!==(turn(P,Q,w)>0)&&(turn(s,w,P)>0)!==(turn(s,w,Q)>0))return true;
+   if(dist(P,s,w)<G2||dist(Q,s,w)<G2||dist(s,P,Q)<G2||dist(w,P,Q)<G2)return true;
+  }
+ }
+ const A=a.pts[0], B=b.pts[0];
+ return camInside([A[0]+dx,A[1]+dy],b.pts)||camInside([B[0]-dx,B[1]-dy],a.pts)
+}
+function nestWithin(g,r,pad,x=0,y=0){
+ return g.b.minX+x-g.pad>=pad-NEST_EPS&&g.b.minY+y-g.pad>=pad-NEST_EPS&&g.b.maxX+x+g.pad<=r.width-pad+NEST_EPS&&g.b.maxY+y+g.pad<=r.height-pad+NEST_EPS;
+}
+function place(part,existing){
+ const r=state.recipe,g=clearance(),m=border(),placed=existing.map(nestShape);let best=null;
+ for(const rot of [0,90,180,270]){
+  const q=nestShape({part,rot,x:0,y:0}),qx=q.b,qpad=q.pad;
+  const minX=m-qx.minX+qpad,minY=m-qx.minY+qpad,maxX=r.width-m-qx.maxX-qpad,maxY=r.height-m-qx.maxY-qpad;
+  if(minX>maxX+NEST_EPS||minY>maxY+NEST_EPS)continue;
+  const xs=new Set([minX,maxX]),ys=new Set([minY,maxY]);
+  const plus=(set,v,min,max,side)=>{v=(side>0?Math.ceil(v*1000):Math.floor(v*1000))/1000;if(v>=min-NEST_EPS&&v<=max+NEST_EPS)set.add(v)};
+  for(const p of placed){
+   const d=g+p.pad+qpad+.003;
+   for(const x of p.xs){for(const j of q.xs){plus(xs,x+d-j,minX,maxX,1);plus(xs,x-d-j,minX,maxX,-1)}}
+   for(const y of p.ys){for(const j of q.ys){plus(ys,y+d-j,minY,maxY,1);plus(ys,y-d-j,minY,maxY,-1)}}
+  }
+  function fast(set){const a=[...set].sort((a,b)=>a-b);if(a.length<=128)return a;const stride=Math.ceil((a.length-32)/96);return a.filter((_,i)=>i<32||i===a.length-1||(i-32)%stride===0)}
+  const xa=fast(xs),ya=fast(ys);
+  for(const y of ya){
+   if(best&&y*r.width+minX>best.score)break;
+   for(const x of xa){
+    const score=y*r.width+x+rot*1e-7;
+    if(best&&score>=best.score)break;
+    if(placed.some(p=>nestOverlap(q,p,g,x,y)))continue;
+    best={x,y,rot,score};break;
+   }
+  }
+ }
+ return best
+}
 function newInstance(part,product,unit=uid()){return {id:uid(),unit,productId:product.id,productName:product.name,demo:!!product.demo,part:clone(part),status:'pending'}}
 function appendBatch(batch){
 if(state.pieces.length+batch.length>250){say('Limite do protótipo: 250 peças por chapa.');return false}
 function fit(base,items){let result=base.slice();for(const p of items){let pos=place(p.part,result);if(!pos)return null;result.push({...p,...pos})}return result}
-let current=fit(state.pieces,batch);
+let current;try{current=fit(state.pieces,batch)}catch(e){say(e.message+' A chapa não mudou.');return false}
 if(!current){let fixed=state.pieces.filter(p=>p.status!=='pending'),pending=state.pieces.filter(p=>p.status==='pending').concat(batch);
 pending.sort((a,b)=>b.part.w*b.part.h-a.part.w*a.part.h);
-let packed=fit(fixed,pending);
+let packed;try{packed=fit(fixed,pending)}catch(e){say(e.message+' A chapa não mudou.');return false}
 if(packed){let positions=new Map(packed.map(p=>[p.id,p]));current=state.pieces.concat(batch).map(p=>positions.get(p.id))}
 }
 if(!current){say('O encaixe não encontrou espaço para a unidade inteira. A chapa não mudou.');return false}
 state.pieces=current;selected.clear();save();render();return true
 }
 function addProduct(p){let unit=uid(),batch=p.parts.map(part=>newInstance(part,p,unit));if(appendBatch(batch))say(p.name+' · 1 unidade encaixada ('+batch.length+' componente(s)).')}
-function transformPts(pts,p){return pts.map(([x,y])=>p.rot===90?[p.x+p.part.h-y,p.y+x]:[p.x+x,p.y+y])}
+function transformPt(x,y,p){const w=p.part.w,h=p.part.h;return p.rot===90?[p.x+h-y,p.y+x]:p.rot===180?[p.x+w-x,p.y+h-y]:p.rot===270?[p.x+y,p.y+w-x]:[p.x+x,p.y+y]}
+function transformPts(pts,p){return pts.map(([x,y])=>transformPt(x,y,p))}
 function render(){let r=state.recipe; $('sheetDim').textContent=` • ${r.width} × ${r.height} mm`;$('sheetId').textContent='Chapa '+state.sheet.slice(-6).toUpperCase();$('rules').textContent=`Borda livre: ${r.margin} mm · Entre desenhos: ${clearance().toFixed(1)} mm`;for(const s of ['pending','check','done','redo'])$(s).textContent=state.pieces.filter(p=>p.status===s).length;let board=$('board');board.setAttribute('viewBox',`-20 -20 ${r.width+40} ${r.height+40}`);board.replaceChildren();let pattern=svgEl('pattern',{id:'grid',width:100,height:100,patternUnits:'userSpaceOnUse'});pattern.append(svgEl('path',{d:'M 100 0 L 0 0 0 100',stroke:'#c8ac87','stroke-width':1,fill:'none'}));let defs=svgEl('defs');defs.append(pattern);board.append(defs,svgEl('rect',{x:0,y:0,width:r.width,height:r.height,rx:3,fill:'#806444',stroke:'#d9ba8c','stroke-width':3}),svgEl('rect',{x:0,y:0,width:r.width,height:r.height,fill:'url(#grid)'}));let m=border();board.append(svgEl('rect',{x:m,y:m,width:Math.max(0,r.width-2*m),height:Math.max(0,r.height-2*m),fill:'none',stroke:'#f4dcb1','stroke-dasharray':'10 7','stroke-width':2}));for(let [i,p] of state.pieces.entries()){let chosen=selected.has(p.id),g=svgEl('g',{tabindex:0,role:'button','aria-label':'Peça '+(i+1)+' · '+p.productName+' · '+({pending:'pendente',check:'conferir',done:'usinada',redo:'retrabalho'}[p.status]),'aria-pressed':chosen});let color={pending:'#52d5b0',check:'#78abfc',done:'#69798a',redo:'#f2b35d'}[p.status];g.append(svgEl('polygon',{points:poly(transformPts(p.part.outline,p)),fill:color,'fill-opacity':p.status==='done'?.7:.88,stroke:chosen?'#ffffff':'#142d2c','stroke-width':chosen?6:2.5}));for(let h of p.part.holes)g.append(svgEl('polygon',{points:poly(transformPts(h.points,p)),fill:'#17212a',stroke:'#e3e9ec','stroke-width':1}));let d=dims(p),label=camLabel(p,d),txt=svgEl('text',{x:label[0],y:label[1],'text-anchor':'middle','dominant-baseline':'central','font-size':Math.max(12,Math.min(26,d.w/5,d.h/3)),fill:'#101820','font-weight':'700','pointer-events':'none'});txt.textContent=String(i+1);g.append(txt);let toggle=()=>{selected.has(p.id)?selected.delete(p.id):selected.add(p.id);message=selected.size?(selected.size===1?'Peça '+(i+1)+' · '+p.productName+' · '+({pending:'pendente',check:'confirme se soltou',done:'usinada e bloqueada',redo:'retrabalho reservado'}[p.status]):selected.size+' peças selecionadas.'):'Seleção limpa.';render()};g.addEventListener('click',toggle);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}});board.append(g)}let sel=state.pieces.filter(p=>selected.has(p.id));
 const unit=sel.length&&sel.every(p=>p.unit===sel[0].unit)?state.pieces.filter(p=>p.unit===sel[0].unit):[];
 for(const [id,show] of Object.entries({duplicate:sel.length>0&&sel.every(p=>p.status==='pending'),remove:sel.length>0&&sel.every(p=>p.status==='pending'),removeUnit:unit.length>1&&unit.every(p=>p.status==='pending'),markDone:sel.length>0&&sel.every(p=>p.status==='check'),rework:sel.length>0&&sel.every(p=>p.status==='check'),clearSel:!!sel.length,run:state.pieces.some(p=>(p.status==='pending'||p.status==='redo')&&(!sel.length||selected.has(p.id)))}))$(id).hidden=!show;
@@ -455,7 +535,7 @@ function camCompile(batch,sheet){
  const radius=r.tool/2,M=([x,y])=>[x-r.width,r.height-y+10],d2=camDist,v=x=>Math.abs(x)<.00005?'0.0000':x.toFixed(4),xy=a=>'X'+v(a[0])+' Y'+v(a[1]),lift='G0 Z'+v(r.safeZ);
  const f=x=>'F'+(x*60).toFixed(1),ff=f(r.feed),pf=f(r.plunge),df=f(r.drillFeed);
  const insideMargin=o=>o.minX-radius>=r.margin-CAM_EPS&&o.minY-radius>=r.margin-CAM_EPS&&o.maxX+radius<=r.width-r.margin+CAM_EPS&&o.maxY+radius<=r.height-r.margin+CAM_EPS;
- const shop=sheet.pieces.map(q=>({id:q.id,b:bounds(transformPts(q.part.outline,q))}));
+ const shop=sheet.pieces.map(q=>({id:q.id,shape:nestShape(q)}));
  let lines=['(ROCHA CNC V0.6 - SOMENTE PREVIA GRAFICA; NAO EXECUTAR)', '(NAO PRESSIONAR CYCLE START. ACIONAMENTOS DESABILITADOS.)',
   '(ZERO XY 10MM ABAIXO DO CANTO INFERIOR DIREITO; ZERO Z NO TOPO)', '(CENTRO DA FRESA SOBRE A LINHA ORIGINAL. SEM SPINDLE.)',
   'M00','M05','G21 G17 G90 G94 G40 G80','G91.1',lift];
@@ -463,8 +543,9 @@ function camCompile(batch,sheet){
  for(const [i,p] of batch.entries()){
   const S=pt=>transformPts([pt],p)[0],outline=p.part.outline.map(S),box=bounds(outline);
   try {
-   if(!insideMargin(box))throw Error('A fresa não respeita a margem de borda.');
-   if(shop.some(q=>{const o=q.b;return q.id!==p.id&&box.minX-radius<o.maxX-CAM_EPS&&box.maxX+radius>o.minX+CAM_EPS&&box.minY-radius<o.maxY-CAM_EPS&&box.maxY+radius>o.minY+CAM_EPS}))throw Error('A área de segurança encosta em outra peça.');
+   const shape=shop.find(q=>q.id===p.id)?.shape??nestShape(p);
+   if(!nestWithin(shape,r,r.margin+radius))throw Error('A fresa não respeita a margem de borda.');
+   if(shop.some(q=>q.id!==p.id&&nestOverlap(shape,q.shape,radius)))throw Error('A área de segurança encosta em outra peça.');
    const area=camSimple(outline);
    const raw=p.part.legs??p.part.outline.map((a,i)=>({a,b:p.part.outline[(i+1)%p.part.outline.length]}));
    if(!raw.length||raw.length>1200||raw.some((s,i)=>d2(s.b,raw[(i+1)%raw.length].a)>.001||d2(s.a,s.b)<1e-6))throw Error('O contorno não fecha com precisão suficiente.');
