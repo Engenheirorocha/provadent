@@ -4,6 +4,7 @@
 <p>Este teste verifica se o Mach3 encontra um envio. Não abre G-code nem liga a máquina.</p>
 <p id="status" aria-live="polite"></p>
 <button id="gerar" type="button" disabled>Gerar código de teste</button>
+<button id="carregar" type="button" disabled>Autorizar teste de carregamento</button>
 <button id="revogar" type="button" disabled>Revogar código</button>
 <section id="codigo" hidden><p>Copie o código para o Mach3. Não compartilhe no chat.</p><textarea id="valor" rows="2" readonly aria-label="Código temporário"></textarea><button id="copiar" type="button">Copiar código</button><small>Expira em 24 horas. Gerar outro código invalida o anterior.</small></section>
 <p><a href="./rocha-cnc-envio-mach3.html">Voltar ao Rocha CNC</a></p>
@@ -17,13 +18,13 @@ const ready=()=>{const a=session();return a?.exp>Date.now()+10000?a:null};
 function setStatus(text){by('status').textContent=text;}
 function clear(){by('codigo').hidden=true;by('valor').value='';}
 let busy=false;
-function buttons(){const on=!!ready()&&!busy;by('gerar').disabled=!on;by('revogar').disabled=!on;}
+function buttons(){const on=!!ready()&&!busy;by('gerar').disabled=!on;by('revogar').disabled=!on;by('carregar').disabled=!on;}
 async function run(type){
  if(busy)return;
  const a=ready();if(!a){clear();buttons();setStatus('Abra o Rocha CNC nesta mesma aba, entre na sua conta e volte para esta página.');return;}
  clear();busy=true;buttons();
  try{
-  const r=await fetch(base+(type==='issue'?'pair_test':'unpair_test'),{method:'POST',headers:{apikey:key,Authorization:'Bearer '+a.access_token,'Content-Type':'application/json'},body:'{}',cache:'no-store'});
+  const r=await fetch(base+(type==='issue'?'pair_test':type==='allow'?'allow_test_load':'unpair_test'),{method:'POST',headers:{apikey:key,Authorization:'Bearer '+a.access_token,'Content-Type':'application/json'},body:'{}',cache:'no-store'});
   const current=ready();
   if(!current||current.user.id!==a.user.id)throw Error('Sessão mudou. Abra o Rocha CNC e entre novamente.');
   if(!r.ok)throw Error('Não foi possível conectar o teste (HTTP '+r.status+').');
@@ -32,11 +33,15 @@ async function run(type){
    if(typeof c!=='string'||!/^[0-9a-f]{64}$/.test(c))throw Error('O servidor não retornou um código válido.');
    by('valor').value=c;by('codigo').hidden=false;
    setStatus('Código de teste gerado.');
+  }else if(type==='allow'){
+   if(await r.json()!==true)throw Error('Gere um código de teste válido primeiro.');
+   setStatus('Carregamento de teste autorizado para o código atual. O Mach3 não inicia a máquina.');
   }else setStatus('Código revogado.');
  }catch(e){clear();setStatus(e.message)}finally{busy=false;buttons();}
 }
 by('gerar').onclick=()=>run('issue');
 by('revogar').onclick=()=>run('revoke');
+by('carregar').onclick=()=>run('allow');
 by('copiar').onclick=async()=>{try{await navigator.clipboard.writeText(by('valor').value);setStatus('Código copiado. Cole apenas no Mach3.')}catch{by('valor').select();setStatus('Código selecionado. Pressione Ctrl+C.')}};
 buttons();setStatus(ready()?'Conta do Rocha CNC conectada.':'Abra o Rocha CNC nesta mesma aba, entre na sua conta e volte para esta página.');
 addEventListener('storage',e=>{if(e.key==='rocha-cnc-remember-v1'){clear();buttons();setStatus('Sessão alterada. Confira sua conta antes de gerar o código.');}});
