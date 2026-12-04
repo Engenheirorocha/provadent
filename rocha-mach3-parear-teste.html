@@ -22,7 +22,7 @@ function buttons(){const on=!!ready()&&!busy;by('gerar').disabled=!on;by('revoga
 async function run(type){
  if(busy)return;
  const a=ready();if(!a){clear();buttons();setStatus('Abra o Rocha CNC nesta mesma aba, entre na sua conta e volte para esta página.');return;}
- clear();busy=true;buttons();
+ if(type!=='allow')clear();busy=true;buttons();
  try{
   const r=await fetch(base+(type==='issue'?'pair_test':type==='allow'?'allow_test_load':'unpair_test'),{method:'POST',headers:{apikey:key,Authorization:'Bearer '+a.access_token,'Content-Type':'application/json'},body:'{}',cache:'no-store'});
   const current=ready();
