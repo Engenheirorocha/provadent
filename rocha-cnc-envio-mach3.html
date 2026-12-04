@@ -756,11 +756,11 @@ async function sendBrowserJob(tap){
  const t=await token();
  say('Enviando o arquivo para sua conta…');
  await req(browserPath+'?on_conflict=owner_id','POST',{owner_id:auth.user.id,job_id:crypto.randomUUID(),sent_at:new Date().toISOString(),tap},t,'resolution=merge-duplicates,return=minimal');
- say('Arquivo enviado. No PC, abra Receber no PC.');
+ say('Arquivo enviado. Confirme o carregamento no Mach3 do PC configurado.');
 }
 
 const stageFile='Rocha-CNC-PENDENTE.tap';
-let stageDir=null,stageInFlight=null,stageLast=null;
+let stageDir=null,stageInFlight=null,stageLast=null,stagePC=false;
 function stageSetting(mode,value){
  return new Promise((resolve,reject)=>{
   if(!('indexedDB' in window)){reject(Error('Navegador sem armazenamento'));return}
@@ -784,7 +784,7 @@ async function stageTry(){
   const dest=await stageDir.getFileHandle(stageFile,{create:true});
   const w=await dest.createWritable();
   try{
-   if(j.owner!==auth?.user.id||!$('pcInbox').open){await w.abort();return}
+   if(j.owner!==auth?.user.id||(!stagePC&&!$('pcInbox').open)){await w.abort();return}
    await w.write(m==='ms'?j.tap.replace('\r\nG04 P7\r\n','\r\nG04 P7000\r\n'):j.tap);
    await w.close();
   }catch(e){try{await w.abort()}catch{}throw e}
@@ -795,19 +795,19 @@ async function stageTry(){
 }
 $('pcPairFolder').onclick=async()=>{
  if(typeof window.showDirectoryPicker!=='function'){$('pcInboxStatus').textContent='Este navegador não permite vincular pastas.';return}
- try{stageDir=await window.showDirectoryPicker({mode:'readwrite',id:'rocha-cnc-mach3-stage'});await stageSetting('readwrite',stageDir);stageLast=null;stageTry()}
+ try{stageDir=await window.showDirectoryPicker({mode:'readwrite',id:'rocha-cnc-mach3-stage'});await stageSetting('readwrite',stageDir);stagePC=true;stageLast=null;receiveBrowserJob()}
  catch(e){if(e.name!=='AbortError')$('pcInboxStatus').textContent=e.message}
 };
 
 async function receiveBrowserJob(){
- if(browserBusy||!$('pcInbox').open)return;
+ if(browserBusy||(!stagePC&&!$('pcInbox').open))return;
  browserBusy=true;
  const stat=$('pcInboxStatus');
  try{
   if(!auth)throw Error('Entre com a mesma conta do celular.');
   const t=await token(),owner=auth.user.id,cutoff=new Date(Date.now()-600000).toISOString();
   const rows=await req(browserPath+'?select=job_id,sent_at,tap&sent_at=gt.'+encodeURIComponent(cutoff)+'&limit=1','GET',undefined,t);
-  if(auth?.user.id!==owner||!$('pcInbox').open)return;
+  if(auth?.user.id!==owner||(!stagePC&&!$('pcInbox').open))return;
   const row=rows?.[0];browserJob=null;
   if(!row){stat.textContent='Aguardando envio do celular.';return}
   if(!browserTapOK(row.tap)||!Number.isFinite(Date.parse(row.sent_at)))throw Error('Arquivo inválido. Gere novamente no celular.');
@@ -822,9 +822,11 @@ $('pcInboxOpen').onclick=()=>{
  let m='';try{m=localStorage.getItem(dwellKey)||''}catch{}
  $('pcDwell').value=['s','ms'].includes(m)?m:'';$('pcDwellDetails').open=!$('pcDwell').value;
  browserJob=null;browserUI();$('pcInboxStatus').textContent='Aguardando envio do celular.';
- $('pcInbox').showModal();stageSetting('readonly').then(dir=>{if(dir)stageDir=dir;stageTry()}).catch(()=>{});receiveBrowserJob();clearInterval(browserPoll);browserPoll=setInterval(receiveBrowserJob,3000);
+ $('pcInbox').showModal();receiveBrowserJob();
 };
-$('pcInbox').addEventListener('close',()=>{clearInterval(browserPoll);browserJob=null;browserUI()});
+$('pcInbox').addEventListener('close',()=>{if(!stagePC)browserJob=null;browserUI()});
+stageSetting('readonly').then(dir=>{if(dir){stageDir=dir;stagePC=true;receiveBrowserJob()}}).catch(()=>{});
+browserPoll=setInterval(()=>{if(stagePC||$('pcInbox').open)receiveBrowserJob()},3000);
 $('pcDwell').onchange=()=>{try{localStorage.setItem(dwellKey,$('pcDwell').value)}catch{}browserUI();stageTry()};
 $('pcDownload').onclick=()=>{
  const j=browserJob,m=$('pcDwell').value;
