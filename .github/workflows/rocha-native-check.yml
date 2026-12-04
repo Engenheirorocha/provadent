@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   validate:
-    runs-on: windows-2022
+    runs-on: windows-2025
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -28,7 +28,13 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
+          Get-Service WinDefend | Format-Table Name,Status,StartType
+          if ((Get-Service WinDefend).Status -ne 'Running') {
+            try { Start-Service WinDefend -ErrorAction Stop } catch { Write-Warning $_.Exception.Message }
+          }
+          try { Set-MpPreference -DisableRealtimeMonitoring $false -ErrorAction Stop } catch { Write-Warning $_.Exception.Message }
           $mp = Get-MpComputerStatus
+          $mp | Format-List AntivirusEnabled,RealTimeProtectionEnabled,AMRunningMode
           if (!$mp.AntivirusEnabled -or !$mp.RealTimeProtectionEnabled) { throw 'Defender not active; cannot clear the release gate' }
           Update-MpSignature
           $exe = Join-Path $env:GITHUB_WORKSPACE 'mach3-native\out\Rocha-CNC-Receber.exe'
