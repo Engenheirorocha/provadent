@@ -9,7 +9,7 @@ alter table public.rocha_mach3_test_device
 
 create function public.rocha_mach3_allow_test_load()
 returns boolean language plpgsql volatile security definer set search_path=pg_catalog
-as $
+as $$
 declare u uuid := auth.uid();
 begin
   if u is null then raise exception 'Login required' using errcode='28000'; end if;
@@ -17,7 +17,7 @@ begin
     where d.owner_id=u and d.expires_at>clock_timestamp();
   return found;
 end;
-$;
+$$;
 revoke all on function public.rocha_mach3_allow_test_load() from public, anon, authenticated;
 grant execute on function public.rocha_mach3_allow_test_load() to authenticated;
 
