@@ -1,0 +1,241 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Rocha CNC • v0.4 prévia Mach3</title><style>
+:root{color-scheme:dark;--bg:#10151c;--panel:#19212b;--line:#334152;--text:#edf3f8;--muted:#a9b9c9;--accent:#52d5b0}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:#263344;color:var(--text);padding:11px 13px;border-radius:10px;font-weight:650;min-height:44px}button:disabled{opacity:.45;cursor:not-allowed}button.primary{background:var(--accent);color:#10251f;border-color:var(--accent)}button.danger{color:#ffc5c2}header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line);gap:12px}h1,h2,h3,p{margin:0}h1{font-size:23px;letter-spacing:-.5px}h2{font-size:16px}small,.muted{color:var(--muted)}.tag{font-size:12px;color:var(--accent);background:#183b34;padding:5px 9px;border-radius:20px}.actions{display:flex;gap:8px;flex-wrap:wrap}main{display:grid;grid-template-columns:minmax(255px,30%) minmax(0,1fr);gap:14px;padding:14px;max-width:1700px;margin:auto}.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px;min-width:0}.head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.catalog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.product{min-width:0;text-align:left;display:flex;flex-direction:column;gap:5px;padding:9px;background:#222e3b}.product svg,.product img{width:100%;height:74px;object-fit:contain;background:#141c25;border-radius:7px}.product strong{font-size:13px;overflow-wrap:anywhere}.product small{font-size:11px}.catalog-item{position:relative}.catalog-item .edit{width:100%;font-size:11px;min-height:32px;padding:4px;margin-top:3px}.product{width:100%}.status{padding:10px 12px;border-radius:8px;background:#202d3b;font-size:13px;margin:12px 0;min-height:40px;overflow-wrap:anywhere}.stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}.stats div{flex:1;min-width:100px;background:#222e3b;padding:10px;border-radius:8px}.stats b{display:block;font-size:20px}.board{background:#101820;border-radius:10px;padding:8px;overflow:hidden}.board svg{display:block;width:100%;height:auto;max-height:65vh;touch-action:manipulation}.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;margin:10px 0;color:var(--muted)}.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.footnote{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.5}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fields label{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:13px}.fields input{width:100%;background:#101820;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px}dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:20px;width:min(95vw,570px);max-height:90vh;overflow:auto}dialog::backdrop{background:#000a}dialog p{margin:12px 0;line-height:1.5}.wide{grid-column:1/-1}.warning{color:#ffd18a}.sel{outline:2px solid var(--accent)}@media(max-width:700px){main{grid-template-columns:1fr;padding:9px;gap:9px}header{padding:12px} .catalog{grid-template-columns:repeat(3,minmax(0,1fr))}.product svg,.product img{height:55px}.panel{padding:10px}.board svg{max-height:none}.fields{gap:8px}}@media(max-width:380px){.catalog{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+main{grid-template-columns:minmax(0,1fr);width:min(100%,950px)}header{max-width:950px;margin:auto}.catalog{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.catalog-item{flex:0 0 clamp(105px,29vw,140px);scroll-snap-align:start}.product{min-height:105px}.product svg,.product img{height:52px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.stats div{min-width:0;padding:8px}.stats small{font-size:11px}.board{max-width:445px;margin:auto;width:100%;padding:6px}.board svg{max-height:none}.stage{display:grid;grid-template-columns:minmax(0,445px) minmax(0,1fr);gap:14px}.stage-info{min-width:0}.kicker{font-size:11px;text-transform:uppercase;color:var(--accent);letter-spacing:.09em;margin-bottom:3px}.toolbar button{font-size:13px}.toolbar button[hidden]{display:none}.board g[role=button]{cursor:pointer}.board g[role=button]:focus-visible{outline:3px solid white}.stats div:nth-child(1){border-left:2px solid var(--accent)}.stats div:nth-child(2){border-left:2px solid #78abfc}.stats div:nth-child(4){border-left:2px solid #f2b35d}
+@media(max-width:700px){.stage{display:block}.catalog-item{flex-basis:110px}.actions button{min-height:38px;padding:7px 9px;font-size:12px}.head button{padding:8px 10px}.stats small{font-size:10px}}
+#camDialog{width:min(95vw,700px)}#camBoard{display:block;width:100%;height:auto;max-height:43vh;border-radius:8px;background:#172430}#camCode{display:block;width:100%;min-height:170px;margin:8px 0 12px;background:#101820;color:var(--text);padding:10px;border-radius:8px;border:1px solid var(--line);font:12px ui-monospace,monospace;resize:vertical}#camResult{font-size:14px;font-weight:650}</style></head><body><header><div><h1>Rocha CNC <span class="tag">v0.4 · prévia Mach3</span></h1><small>Do catálogo à chapa, sem redesenhar.</small></div><div class="actions"><button id="settings">Receita / chapa</button><button id="backup">Salvar backup</button><button id="restore">Restaurar</button><input type="file" accept=".json" id="restoreFile" hidden></div></header><main><section class="panel"><div class="head"><div><p class="kicker">01 · Escolher produto</p><h2>Catálogo de produtos</h2></div><button class="primary" id="newProduct">+ DXF</button></div><p class="muted" style="font-size:12px;margin-bottom:10px">Um toque = uma unidade. Deslize para ver mais.</p><div class="catalog" id="catalog"></div></section><section class="panel"><div class="head"><div><p class="kicker">02 · Montar a chapa</p><h2>Chapa ativa <span id="sheetDim" class="muted"></span></h2><small id="sheetId"></small></div><button id="newSheet">Nova chapa</button></div><div class="stats"><div><small>Pendentes</small><b id="pending"></b></div><div><small>Conferir</small><b id="check"></b></div><div><small>Usinadas</small><b id="done"></b></div><div><small>Retrabalho</small><b id="redo"></b></div></div><div class="stage"><div class="board"><svg id="board" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Chapa e peças selecionáveis"></svg></div><div class="stage-info"><div class="legend"><span><i class="dot" style="background:#78abfc"></i>Conferir</span><span><i class="dot" style="background:#52d5b0"></i>Pendente</span><span><i class="dot" style="background:#69798a"></i>Usinada</span><span><i class="dot" style="background:#f2b35d"></i>Retrabalho</span><span><i class="dot" style="background:#eaf3ff"></i>Selecionada</span></div><p class="footnote" id="rules"></p><div class="status" id="status" role="status" aria-live="polite"></div><div class="toolbar" aria-label="Ações da seleção"><button id="duplicate" hidden>Duplicar peça</button><button id="remove" class="danger" hidden>Remover da chapa</button><button id="removeUnit" class="danger" hidden>Remover unidade inteira</button><button id="markDone" class="primary" hidden>Confirmar que soltou</button><button id="rework" hidden>Não soltou · retrabalho</button><button id="clearSel" hidden>Limpar seleção</button></div>
+<div class="toolbar"><button id="preview" class="primary">Prévia de produção</button><button id="run" hidden>Simular usinagem</button><button id="export">Gerar prévia Mach3 (.tap)</button></div>
+<p class="footnote">Versão de teste: o .tap serve apenas para conferir o desenho no Mach3. Não aciona a CNC. Use uma única peça por teste. O encaixe reserva a área retangular das peças, sem aproveitar vãos entre curvas. Salve um backup antes de trocar de navegador ou de chapa.</p></div></div></section></main>
+<dialog id="recipeDialog"><div class="head"><h2>Receita geral / chapa</h2><button data-close="recipeDialog">Fechar</button></div><form id="recipeForm"><div class="fields" id="recipeFields"></div><p class="footnote">Parâmetros de planejamento, ainda não utilizados para gerar percursos. Dimensões da chapa e fresa só podem ser alteradas numa chapa vazia.</p><button class="primary" type="submit">Salvar receita</button></form></dialog>
+<dialog id="productDialog"><div class="head"><h2 id="productTitle">Cadastrar produto</h2><button data-close="productDialog">Fechar</button></div><form id="productForm"><div class="fields"><label class="wide">Nome<input id="pname" required maxlength="100" placeholder="Porta-condimentos"></label><label class="wide">Arquivo DXF (mm; ASCII)<input id="dxfFile" type="file" accept=".dxf"></label><label class="wide">Foto opcional<input id="photoFile" type="file" accept="image/*"></label></div><p id="productInfo" class="muted">Importe contornos fechados. Círculos internos são preservados; furos de 3 mm são identificados apenas na prévia.</p><div id="productPreview"></div><p class="warning" id="productError"></p><div class="actions"><button class="primary" type="submit">Salvar produto</button><button class="danger" id="deleteProduct" type="button">Excluir produto</button></div></form></dialog>
+<dialog id="previewDialog"><div class="head"><h2>Prévia da ordem</h2><button data-close="previewDialog">Fechar</button></div><div id="previewText"></div><p class="warning">Esta é uma prévia geométrica, não um percurso CAM. Não executar na CNC.</p></dialog>
+<dialog id="camDialog"><div class="head"><h2>Teste de percurso · sem executar</h2><button data-close="camDialog">Fechar</button></div><p class="warning">SOMENTE PRÉVIA GRÁFICA. No Mach3, abra em Load G-Code com os acionamentos desabilitados. Não aperte Cycle Start. O arquivo contém movimentos e não está liberado para usinagem.</p><p id="camResult" role="status"></p><svg id="camBoard" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Centro da fresa em verde e centros de furação em amarelo"></svg><p class="footnote">Verde: centro da fresa sobre a linha original. Amarelo: centros dos furos. X fica negativo para dentro da chapa; Y cresce para cima. Zero XY: 10 mm abaixo do canto inferior direito. Z zero: topo do MDF.</p><label for="camCode" class="muted">Código de prévia (não executar)</label><textarea id="camCode" readonly spellcheck="false"></textarea><button id="camSave" disabled>Baixar .tap para prévia</button></dialog><script>
+'use strict';
+const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg', KEY='rocha-cnc-v04-previa-isolada';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9), clone=x=>JSON.parse(JSON.stringify(x));
+const rect=(w,h)=>[[0,0],[w,0],[w,h],[0,h]], circle=(x,y,r,n=40)=>Array.from({length:n},(_,i)=>[x+r*Math.cos(i*2*Math.PI/n),y+r*Math.sin(i*2*Math.PI/n)]);
+const bounds=pts=>{let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;for(const [x,y] of pts){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y)}return {minX,minY,maxX,maxY,w:maxX-minX,h:maxY-minY}};
+const mkPart=(name,outline,holes=[])=>{const b=bounds(outline);let shift=p=>[p[0]-b.minX,p[1]-b.minY];return {name,w:b.w,h:b.h,outline:outline.map(shift),holes:holes.map(h=>({...h,points:h.points.map(shift)}))}};
+function demoShelf(n){let s=n*10;return mkPart('Prateleira '+n,[[0,0],[s,0],...Array.from({length:24},(_,i)=>{let a=(i+1)*Math.PI/48;return [s*Math.cos(a),s*Math.sin(a)]})],[{points:circle(15,15,1.5),diameter:3},{points:circle(s-25,15,1.5),diameter:3}])}
+function demos(){return [20,25,30,35].map(n=>({id:uid(),name:'Prateleira '+n+' cm',demo:true,parts:[demoShelf(n)]})).concat([{id:uid(),name:'Nicho retangular',demo:true,parts:[[300,110],[300,110],[220,110],[220,110]].map(([w,h],i)=>mkPart('Painel '+(i+1),rect(w,h)))},{id:uid(),name:'Porta-condimentos',demo:true,parts:[[300,90],[300,90],[300,70],[90,180],[90,180],[300,35]].map(([w,h],i)=>mkPart('Componente '+(i+1),rect(w,h)))}])}
+const defaults={width:900,height:1300,margin:60,gap:10,tool:3.175,thickness:15,depth:19,passes:5,feed:46.5666666667,plunge:15,drill:4,drillFeed:5,safeZ:20.32,ramp:0,tolerance:.15};
+let storageOK=true, state;try{const raw=localStorage.getItem(KEY);if(raw)state=JSON.parse(raw)}catch(e){storageOK=false}if(!state||!state.recipe||!Array.isArray(state.products)||!Array.isArray(state.pieces))state={recipe:clone(defaults),products:demos(),pieces:[],sheet:uid()};let selected=new Set(), editing=null, imported=null, photo=null, message='Toque em um produto para começar.';
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){storageOK=false} }
+function say(s){message=s;renderStatus()}
+function renderStatus(){ $('status').textContent=message+(storageOK?'':' • Armazenamento local indisponível/cheio: salve um backup.'); }
+function svgEl(tag,attrs={}){let e=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));return e}
+function poly(pts){return pts.map(p=>p.join(',')).join(' ')}
+function renderThumb(parts){let svg=svgEl('svg',{viewBox:'0 0 110 78','aria-hidden':'true'});let cols=Math.min(parts.length,3),rows=Math.ceil(parts.length/cols);parts.slice(0,12).forEach((p,i)=>{let cw=100/cols,ch=68/rows,scale=Math.min((cw-5)/p.w,(ch-5)/p.h);let g=svgEl('g',{transform:`translate(${5+(i%cols)*cw+(cw-p.w*scale)/2},${5+Math.floor(i/cols)*ch+(ch-p.h*scale)/2}) scale(${scale})`});g.append(svgEl('polygon',{points:poly(p.outline),fill:'#94714d',stroke:'#e5c79e','stroke-width':1/scale}));svg.append(g)});return svg}
+function drawCatalog(){const root=$('catalog');root.replaceChildren();for(const p of state.products){let box=document.createElement('div');box.className='catalog-item';let b=document.createElement('button');b.className='product';if(p.photo){let img=document.createElement('img');img.src=p.photo;img.alt='';b.append(img)}else b.append(renderThumb(p.parts));let t=document.createElement('strong');t.textContent=p.name;b.append(t);let sub=document.createElement('small');sub.textContent=p.parts.length+' peça(s)'+(p.demo?' • exemplo':'');b.append(sub);b.onclick=()=>addProduct(p);box.append(b);let edit=document.createElement('button');edit.className='edit';edit.textContent='Editar';edit.onclick=()=>openProduct(p);box.append(edit);root.append(box)}}
+function dims(p){return p.rot===90?{w:p.part.h,h:p.part.w}:{w:p.part.w,h:p.part.h}}
+function clearance(){return Math.max(8,state.recipe.gap,2*state.recipe.tool)}
+function border(){return Math.max(60,state.recipe.margin)+state.recipe.tool}
+function place(part,existing){let r=state.recipe,g=clearance(),m=border(),xs=[m],ys=[m];for(let p of existing){let d=dims(p);xs.push(p.x+d.w+g);ys.push(p.y+d.h+g)}xs=[...new Set(xs)].sort((a,b)=>a-b);ys=[...new Set(ys)].sort((a,b)=>a-b);let best=null;for(let y of ys)for(let x of xs)for(let rot of [0,90]){let w=rot?part.h:part.w,h=rot?part.w:part.h;if(x+w>r.width-m+1e-7||y+h>r.height-m+1e-7)continue;if(existing.some(p=>{let d=dims(p);return x<p.x+d.w+g-1e-7&&x+w+g>p.x+1e-7&&y<p.y+d.h+g-1e-7&&y+h+g>p.y+1e-7}))continue;let score=y*r.width+x+0.0001*(rot?1:0);if(!best||score<best.score)best={x,y,rot,score}}return best}
+function newInstance(part,product,unit=uid()){return {id:uid(),unit,productId:product.id,productName:product.name,demo:!!product.demo,part:clone(part),status:'pending'}}
+function appendBatch(batch){
+if(state.pieces.length+batch.length>250){say('Limite do protótipo: 250 peças por chapa.');return false}
+function fit(base,items){let result=base.slice();for(const p of items){let pos=place(p.part,result);if(!pos)return null;result.push({...p,...pos})}return result}
+let current=fit(state.pieces,batch);
+if(!current){let fixed=state.pieces.filter(p=>p.status!=='pending'),pending=state.pieces.filter(p=>p.status==='pending').concat(batch);
+pending.sort((a,b)=>b.part.w*b.part.h-a.part.w*a.part.h);
+let packed=fit(fixed,pending);
+if(packed){let positions=new Map(packed.map(p=>[p.id,p]));current=state.pieces.concat(batch).map(p=>positions.get(p.id))}
+}
+if(!current){say('O encaixe não encontrou espaço para a unidade inteira. A chapa não mudou.');return false}
+state.pieces=current;selected.clear();save();render();return true
+}
+function addProduct(p){let unit=uid(),batch=p.parts.map(part=>newInstance(part,p,unit));if(appendBatch(batch))say(p.name+' · 1 unidade encaixada ('+batch.length+' componente(s)).')}
+function transformPts(pts,p){return pts.map(([x,y])=>p.rot===90?[p.x+p.part.h-y,p.y+x]:[p.x+x,p.y+y])}
+function render(){let r=state.recipe; $('sheetDim').textContent=` • ${r.width} × ${r.height} mm`;$('sheetId').textContent='Chapa '+state.sheet.slice(-6).toUpperCase();$('rules').textContent=`Borda livre: ${r.margin} mm · Entre desenhos: ${clearance().toFixed(1)} mm`;for(const s of ['pending','check','done','redo'])$(s).textContent=state.pieces.filter(p=>p.status===s).length;let board=$('board');board.setAttribute('viewBox',`-20 -20 ${r.width+40} ${r.height+40}`);board.replaceChildren();let pattern=svgEl('pattern',{id:'grid',width:100,height:100,patternUnits:'userSpaceOnUse'});pattern.append(svgEl('path',{d:'M 100 0 L 0 0 0 100',stroke:'#c8ac87','stroke-width':1,fill:'none'}));let defs=svgEl('defs');defs.append(pattern);board.append(defs,svgEl('rect',{x:0,y:0,width:r.width,height:r.height,rx:3,fill:'#806444',stroke:'#d9ba8c','stroke-width':3}),svgEl('rect',{x:0,y:0,width:r.width,height:r.height,fill:'url(#grid)'}));let m=border();board.append(svgEl('rect',{x:m,y:m,width:Math.max(0,r.width-2*m),height:Math.max(0,r.height-2*m),fill:'none',stroke:'#f4dcb1','stroke-dasharray':'10 7','stroke-width':2}));for(let [i,p] of state.pieces.entries()){let chosen=selected.has(p.id),g=svgEl('g',{tabindex:0,role:'button','aria-label':'Peça '+(i+1)+' · '+p.productName+' · '+({pending:'pendente',check:'conferir',done:'usinada',redo:'retrabalho'}[p.status]),'aria-pressed':chosen});let color={pending:'#52d5b0',check:'#78abfc',done:'#69798a',redo:'#f2b35d'}[p.status];g.append(svgEl('polygon',{points:poly(transformPts(p.part.outline,p)),fill:color,'fill-opacity':p.status==='done'?.7:.88,stroke:chosen?'#ffffff':'#142d2c','stroke-width':chosen?6:2.5}));for(let h of p.part.holes)g.append(svgEl('polygon',{points:poly(transformPts(h.points,p)),fill:'#17212a',stroke:'#e3e9ec','stroke-width':1}));let d=dims(p),txt=svgEl('text',{x:p.x+d.w/2,y:p.y+d.h/2,'text-anchor':'middle','dominant-baseline':'central','font-size':Math.max(12,Math.min(26,d.w/5,d.h/3)),fill:'#101820','font-weight':'700','pointer-events':'none'});txt.textContent=String(i+1);g.append(txt);let toggle=()=>{selected.has(p.id)?selected.delete(p.id):selected.add(p.id);message=selected.size?(selected.size===1?'Peça '+(i+1)+' · '+p.productName+' · '+({pending:'pendente',check:'confirme se soltou',done:'usinada e bloqueada',redo:'retrabalho reservado'}[p.status]):selected.size+' peças selecionadas.'):'Seleção limpa.';render()};g.addEventListener('click',toggle);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}});board.append(g)}let sel=state.pieces.filter(p=>selected.has(p.id));
+const unit=sel.length&&sel.every(p=>p.unit===sel[0].unit)?state.pieces.filter(p=>p.unit===sel[0].unit):[];
+for(const [id,show] of Object.entries({duplicate:sel.length>0&&sel.every(p=>p.status==='pending'),remove:sel.length>0&&sel.every(p=>p.status==='pending'),removeUnit:unit.length>1&&unit.every(p=>p.status==='pending'),markDone:sel.length>0&&sel.every(p=>p.status==='check'),rework:sel.length>0&&sel.every(p=>p.status==='check'),clearSel:!!sel.length,run:state.pieces.some(p=>(p.status==='pending'||p.status==='redo')&&(!sel.length||selected.has(p.id)))}))$(id).hidden=!show;
+$('run').textContent=sel.length?'Simular usinagem da seleção':'Simular usinagem';renderStatus()}
+function chosen(status){return state.pieces.filter(p=>selected.has(p.id)&&p.status===status)}
+$('duplicate').onclick=()=>{let batch=chosen('pending').map(p=>newInstance(p.part,{id:p.productId,name:p.productName,demo:p.demo}));if(batch.length&&appendBatch(batch))say(batch.length+' componente(s) duplicado(s).')};
+function removeFromSheet(batch){let ids=new Set(batch.map(p=>p.id));state.pieces=state.pieces.filter(p=>!ids.has(p.id)||p.status!=='pending');selected.clear();save();render();say(ids.size+' componente(s) removido(s). O catálogo não mudou.')}
+$('remove').onclick=()=>removeFromSheet(chosen('pending'));
+$('removeUnit').onclick=()=>{let sel=chosen('pending');if(!sel.length||!sel.every(p=>p.unit===sel[0].unit))return;let batch=state.pieces.filter(p=>p.unit===sel[0].unit);if(batch.every(p=>p.status==='pending')&&confirm('Remover esta unidade inteira da chapa?'))removeFromSheet(batch)};
+$('clearSel').onclick=()=>{selected.clear();render();say('Seleção limpa.')};
+$('run').onclick=()=>{let batch=state.pieces.filter(p=>(p.status==='pending'||p.status==='redo')&&(!selected.size||selected.has(p.id)));if(!batch.length)return;if(!confirm('Simular usinagem de '+batch.length+' peça(s)? Nada será enviado à CNC.'))return;for(let p of batch)p.status='check';selected.clear();save();render();say('Simulação registrada. Toque nas peças para confirmar se soltaram ou marcar retrabalho.')};
+$('markDone').onclick=()=>{let batch=chosen('check');if(!batch.length||!confirm('Confirmar que '+batch.length+' peça(s) se soltaram? Essas áreas ficarão bloqueadas até trocar de chapa.'))return;for(let p of batch)p.status='done';selected.clear();save();render();say(batch.length+' peça(s) concluída(s). Área bloqueada nesta chapa.')};
+$('rework').onclick=()=>{let batch=chosen('check');if(!batch.length)return;for(let p of batch)p.status='redo';selected=new Set(batch.map(p=>p.id));save();render();say(batch.length+' peça(s) em retrabalho, na mesma posição e rotação.')};
+$('newSheet').onclick=()=>{if(state.pieces.length&&!confirm('Iniciar nova chapa? O estado da chapa atual será substituído. Salve um backup antes, se precisar.'))return;state.pieces=[];state.sheet=uid();selected.clear();save();render();say('Nova chapa iniciada.')};
+const fields=[['width','Largura na tela (mm)',1],['height','Altura na tela (mm)',1],['margin','Margem livre da borda (mm)',60],['gap','Distância entre desenhos (mm)',8],['tool','Fresa (mm)',.01],['thickness','Espessura MDF (mm)',.1],['depth','Profundidade de corte (mm)',.1],['passes','Número de passadas',1],['feed','Avanço (mm/s)',.01],['plunge','Descida (mm/s)',.01],['drill','Profundidade furação (mm)',0],['drillFeed','Descida da furação (mm/s)',.01],['safeZ','Z seguro (mm)',.1],['ramp','Comprimento rampa (mm)',0],['tolerance','Tolerância furo 3 mm (mm)',0]];
+$('settings').onclick=()=>{let root=$('recipeFields');root.replaceChildren();for(let [k,label,min] of fields){let l=document.createElement('label');l.textContent=label;let inp=document.createElement('input');inp.type='number';inp.name=k;inp.min=min;inp.step=k==='passes'?1:'any';inp.required=true;inp.value=state.recipe[k];if(state.pieces.length&&['width','height','margin','gap','tool','thickness'].includes(k))inp.disabled=true;l.append(inp);root.append(l)}$('recipeDialog').showModal()};
+$('recipeForm').onsubmit=e=>{e.preventDefault();let r={...state.recipe};for(let [k] of fields){let inp=e.target.elements[k];if(!inp.disabled)r[k]=Number(inp.value)}if(Object.values(r).some(v=>!Number.isFinite(v))||r.margin<60||r.gap<8||r.width<=2*(r.margin+r.tool)||r.height<=2*(r.margin+r.tool)||r.passes<1||!Number.isInteger(r.passes)){alert('Confira as dimensões e as passadas.');return}state.recipe=r;save();$('recipeDialog').close();render();say('Receita salva: '+r.passes+' passadas de '+(r.depth/r.passes).toFixed(3)+' mm (planejamento).')};
+for(let b of document.querySelectorAll('[data-close]'))b.onclick=()=>$(b.dataset.close).close();
+function approximateCircleDiameter(pts){
+if(pts.length<8)return undefined;
+let [a,b,c]=[pts[0],pts[Math.floor(pts.length/3)],pts[Math.floor(2*pts.length/3)]];
+let [x,y]=a,[u,v]=[b[0]-x,b[1]-y],[w,z]=[c[0]-x,c[1]-y],d=2*(u*z-v*w);
+if(Math.abs(d)<1e-9)return undefined;
+let f=u*u+v*v,g=w*w+z*z,ox=(f*z-g*v)/d,oy=(u*g-w*f)/d,r=Math.hypot(ox,oy),angles=[];
+for(let [px,py] of pts){let dx=px-x-ox,dy=py-y-oy;if(Math.abs(Math.hypot(dx,dy)-r)>Math.min(.05,r*.03))return undefined;angles.push(Math.atan2(dy,dx))}
+angles.sort((p,q)=>p-q);angles.push(angles[0]+2*Math.PI);
+return angles.some((x,i)=>i&&x-angles[i-1]>Math.PI/3)?undefined:2*r
+}
+function parseDXF(text){if(text.length>4000000)throw Error('DXF acima de 4 MB.');let lines=text.replace(/^\uFEFF/,'').split(/\r?\n/),pairs=[];for(let i=0;i+1<lines.length;i+=2){let code=Number(lines[i].trim());if(!Number.isInteger(code))throw Error('DXF ASCII inválido.');pairs.push([code,lines[i+1].trim()])}let units=0;for(let i=0;i<pairs.length-1;i++)if(pairs[i][0]===9&&pairs[i][1]==='$INSUNITS')units=Number(pairs[i+1][1]);if(units!==0&&units!==4)throw Error('Exporte o DXF em milímetros.');let entities=[],inSection=false;for(let i=0;i<pairs.length;i++){let [c,v]=pairs[i];if(c===0&&v==='SECTION'&&pairs[i+1]?.[1]==='ENTITIES'){inSection=true;i++;continue}if(c===0&&v==='ENDSEC')inSection=false;if(inSection&&c===0){let data=[];while(i+1<pairs.length&&pairs[i+1][0]!==0)data.push(pairs[++i]);entities.push({type:v,data})}}if(!entities.length)throw Error('Nenhuma entidade DXF encontrada.');let loops=[],chains=[];const get=(e,k,d=NaN)=>Number(e.data.find(x=>x[0]===k)?.[1]??d),pt=(e,x,y)=>[get(e,x),get(e,y)];const near=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<.05;
+function arc(x,y,r,a,sweep){if(!(r>0)||!Number.isFinite(a+sweep))throw Error('Arco inválido.');let n=Math.min(720,Math.max(4,Math.ceil(Math.abs(sweep)*Math.sqrt(r/0.2))));return Array.from({length:n+1},(_,i)=>[x+r*Math.cos(a+sweep*i/n),y+r*Math.sin(a+sweep*i/n)])}
+function exactArc(x,y,r,a,sweep){
+ const points=arc(x,y,r,a,sweep),steps=points.length-1,angle=[...Array(steps+1)].map((_,i)=>i/steps);
+ for(let i=-16;i<=16;i++){const t=(i*Math.PI/2-a)/sweep;if(t>1e-8&&t<1-1e-8&&!angle.some(q=>Math.abs(q-t)<1e-9))angle.push(t)}
+ angle.sort((a,b)=>a-b);
+ const pts=angle.map(t=>[x+r*Math.cos(a+sweep*t),y+r*Math.sin(a+sweep*t)]);
+ pts.legs=[{a:pts[0],b:pts.at(-1),center:[x,y],sweep}];return pts
+}
+function vertices(v,closed){
+ let pts=[],legs=[],n=closed?v.length:v.length-1;
+ for(let i=0;i<v.length;i++){
+  const a=v[i],b=v[(i+1)%v.length],P=[a.x,a.y],Q=[b.x,b.y];pts.push(P);
+  if(i>=n)continue;
+  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+  if(len<1e-8)continue;
+  if(Math.abs(a.b)<1e-9)legs.push({a:P,b:Q});
+  else {const d=(1-a.b*a.b)/(4*a.b),x=(a.x+b.x)/2-dy*d,y=(a.y+b.y)/2+dx*d,sw=4*Math.atan(a.b);
+   pts.push(...exactArc(x,y,Math.hypot(a.x-x,a.y-y),Math.atan2(a.y-y,a.x-x),sw).slice(1,-1));
+   legs.push({a:P,b:Q,center:[x,y],sweep:sw});
+  }
+ }
+ pts.legs=legs;return pts
+}
+function add(pts,closed,diameter){
+ if(pts.some(p=>!p.every(Number.isFinite)))throw Error('Coordenadas inválidas.');
+ let legs=pts.legs||pts.slice(1).map((b,i)=>({a:pts[i],b}));
+ if(pts.length>2&&near(pts[0],pts.at(-1))){pts.pop();closed=true}
+ if(closed){if(pts.length<3)throw Error('Contorno degenerado.');loops.push({points:pts,diameter,legs})}
+ else if(pts.length>=2)chains.push({pts,legs})
+}
+function circleExact(x,y,r){
+ let a=exactArc(x,y,r,0,Math.PI),b=exactArc(x,y,r,Math.PI,Math.PI),p=a.slice(0,-1).concat(b.slice(0,-1));p.legs=a.legs.concat(b.legs);return p
+}
+for(let i=0;i<entities.length;i++){let e=entities[i];if(['TEXT','MTEXT','DIMENSION','POINT'].includes(e.type))continue;if(e.type==='LINE')add([pt(e,10,20),pt(e,11,21)],false);else if(e.type==='CIRCLE'){let [x,y]=pt(e,10,20),r=get(e,40);if(!(r>0))throw Error('Círculo inválido.');add(circleExact(x,y,r),true,2*r)}else if(e.type==='ARC'){let [x,y]=pt(e,10,20),a=get(e,50)*Math.PI/180,b=get(e,51)*Math.PI/180;add(exactArc(x,y,get(e,40),a,((b-a)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)),false)}else if(e.type==='LWPOLYLINE'){let v=[];for(let [c,s] of e.data){if(c===10)v.push({x:Number(s),y:NaN,b:0});if(c===20&&v.length)v.at(-1).y=Number(s);if(c===42&&v.length)v.at(-1).b=Number(s)}let closed=!!(get(e,70,0)&1);add(vertices(v,closed),closed)}else if(e.type==='POLYLINE'){let flags=get(e,70,0);if(flags&~129)throw Error('Somente POLYLINE 2D é aceita.');let v=[];while(entities[i+1]?.type==='VERTEX'){let q=entities[++i];v.push({x:get(q,10),y:get(q,20),b:get(q,42,0)})}if(entities[i+1]?.type==='SEQEND')i++;add(vertices(v,!!(flags&1)),!!(flags&1))}else throw Error('Entidade não suportada: '+e.type+'. Exporte como linhas, arcos ou polilinhas 2D.')}
+while(chains.length){
+ let {pts,legs}=chains.shift();while(!near(pts[0],pts.at(-1))){
+  const i=chains.findIndex(b=>near(pts.at(-1),b.pts[0])||near(pts.at(-1),b.pts.at(-1)));
+  if(i===-1)throw Error('Há vetores abertos. Feche os contornos no Aspire.');
+  let b=chains.splice(i,1)[0];
+  if(!near(pts.at(-1),b.pts[0])){b.pts.reverse();b.legs.reverse();b.legs=b.legs.map(l=>({...l,a:l.b,b:l.a,sweep:l.center?-l.sweep:undefined}))}
+  pts.push(...b.pts.slice(1));legs.push(...b.legs)
+ }
+ pts.legs=legs;add(pts,true)
+}if(!loops.length)throw Error('Não há contornos fechados.');if(loops.length>1500)throw Error('DXF muito complexo para este protótipo.');const area=p=>Math.abs(p.reduce((s,a,i)=>{let b=p[(i+1)%p.length];return s+a[0]*b[1]-b[0]*a[1]},0))/2;const inside=(p,poly)=>{let yes=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){let [x,y]=poly[i],[u,v]=poly[j];if((y>p[1])!==(v>p[1])&&p[0]<(u-x)*(p[1]-y)/(v-y)+x)yes=!yes}return yes};loops.forEach(l=>l.area=area(l.points));if(loops.some(l=>l.area<.001))throw Error('Contorno sem área.');loops.sort((a,b)=>b.area-a.area);for(let i=0;i<loops.length;i++){let l=loops[i];l.parent=-1;for(let j=i-1;j>=0;j--)if(loops[j].area>l.area&&l.points.every(p=>inside(p,loops[j].points))){l.parent=j;break}l.level=l.parent<0?0:loops[l.parent].level+1}let parts=[];for(let i=0;i<loops.length;i++){let l=loops[i];if(l.level%2===0){const flip=([x,y])=>[x,-y],outer=l.points.map(flip),bb=bounds(outer),norm=([x,y])=>[x-bb.minX,-y-bb.minY];
+ let part=mkPart('Componente '+(parts.length+1),outer,loops.filter(h=>h.parent===i).map(h=>({points:h.points.map(flip),diameter:h.diameter??approximateCircleDiameter(h.points)})));
+ part.legs=l.legs.map(s=>({a:norm(s.a),b:norm(s.b),...(s.center?{center:norm(s.center),sweep:-s.sweep}:{})}));parts.push(part)
+}}if(parts.length>100)throw Error('Limite: 100 componentes por produto.');return {parts,unitless:units===0}}
+function openProduct(p){editing=p?.id??null;imported=p?clone(p.parts):null;photo=p?.photo??null;$('productTitle').textContent=p?'Editar produto':'Cadastrar produto';$('pname').value=p?.name??'';$('dxfFile').value='';$('photoFile').value='';$('productError').textContent='';$('deleteProduct').hidden=!p;showProductPreview();$('productDialog').showModal()}
+function showProductPreview(){let root=$('productPreview');root.replaceChildren();if(imported){root.append(renderThumb(imported));let t=document.createElement('p');t.textContent=imported.length+' componente(s) • '+imported.map(p=>p.w.toFixed(1)+' × '+p.h.toFixed(1)+' mm').join(' / ');root.append(t)}}
+$('newProduct').onclick=()=>openProduct(null);
+$('dxfFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let r=parseDXF(await f.text());if(r.unitless&&!confirm('DXF sem unidade declarada. Confirmar que as coordenadas estão em milímetros?'))throw Error('Importação cancelada.');imported=r.parts;if(!$('pname').value)$('pname').value=f.name.replace(/\.dxf$/i,'');$('productError').textContent='';showProductPreview()}catch(err){imported=null;$('productError').textContent=err.message;showProductPreview()}};
+$('photoFile').onchange=e=>{let f=e.target.files[0];if(!f)return;if(f.size>800000){$('productError').textContent='Foto acima de 800 kB. Reduza o tamanho.';return}let reader=new FileReader();reader.onload=()=>{photo=reader.result;$('productError').textContent=''};reader.readAsDataURL(f)};
+$('productForm').onsubmit=e=>{e.preventDefault();if(!imported){$('productError').textContent='Importe um DXF válido.';return}let old=state.products.find(p=>p.id===editing),p={id:editing||uid(),name:$('pname').value.trim(),parts:clone(imported),photo,demo:!!old?.demo&&!$('dxfFile').files.length};if(!p.name)return;if(editing)state.products=state.products.map(x=>x.id===editing?p:x);else state.products.push(p);save();drawCatalog();$('productDialog').close();say('Produto salvo: '+p.name)};
+$('deleteProduct').onclick=()=>{if(!editing||!confirm('Excluir da biblioteca? As peças da chapa não serão alteradas.'))return;state.products=state.products.filter(p=>p.id!==editing);save();drawCatalog();$('productDialog').close();say('Produto excluído do catálogo.')};
+$('preview').onclick=()=>{let active=state.pieces.filter(p=>(p.status==='pending'||p.status==='redo')&&(!selected.size||selected.has(p.id))), waiting=state.pieces.filter(p=>p.status==='check').length,root=$('previewText');root.replaceChildren();let summary=document.createElement('p');summary.textContent=active.length+' peça(s) pendentes ou para retrabalho; '+state.pieces.filter(p=>p.status==='done').length+' já usinada(s) e '+waiting+' em conferência, fora da ordem.';root.append(summary);if(selected.size){let note=document.createElement('p');note.textContent='Prévia apenas da seleção.';root.append(note)}let r=state.recipe;let recipe=document.createElement('p');recipe.textContent=`Receita: fresa ${r.tool} mm • ${r.passes} passadas de ${(r.depth/r.passes).toFixed(3)} mm • avanço ${r.feed} mm/s.`;root.append(recipe);for(let p of active){let t=document.createElement('p');t.textContent=`${p.status==='redo'?'RETRABALHO':'NOVA'} • ${p.productName} / ${p.part.name} • X ${p.x.toFixed(2)}, Y ${p.y.toFixed(2)} • ${p.rot}° • ${p.part.holes.filter(h=>Math.abs((h.diameter??Infinity)-3)<=r.tolerance+1e-9).length} marcador(es) de furação`;root.append(t)}$('previewDialog').showModal()};
+$('backup').onclick=()=>{let url=URL.createObjectURL(new Blob([JSON.stringify({...state,schema:4},null,2)],{type:'application/json'}));let a=document.createElement('a');a.href=url;a.download='rocha-cnc-v04-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);say('Backup solicitado ao navegador.')};
+$('restore').onclick=()=>$('restoreFile').click();$('restoreFile').onchange=async e=>{try{let s=JSON.parse(await e.target.files[0].text());if(s.schema!==4||!s.recipe||!Array.isArray(s.products)||!Array.isArray(s.pieces)||!s.sheet||Object.keys(defaults).some(k=>!Number.isFinite(s.recipe[k]))||s.products.some(p=>!Array.isArray(p.parts)||!p.parts.length)||s.recipe.margin<60||s.recipe.gap<8||s.pieces.some(p=>!p.part||typeof p.unit!=='string'||!['pending','check','done','redo'].includes(p.status)))throw Error('Backup inválido ou de outra versão. Use um backup exportado pela v0.4.');if(!confirm('Substituir a biblioteca e chapa atuais pelo backup?'))return;state=s;selected.clear();save();drawCatalog();render();say('Backup restaurado. Confira posição física antes de continuar.')}catch(err){say('Falha ao restaurar: '+err.message)}finally{e.target.value=''}};
+// Corrige a orientação Y para mostrar coordenadas cartesianas com origem embaixo.
+// A prévia usa origem superior esquerda por enquanto; não é coordenada de máquina.
+$('board').setAttribute('aria-label','Chapa de planejamento, origem visual superior esquerda');save();drawCatalog();render();
+
+const CAM_EPS=1e-7;
+const camDist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const camCross=(a,b)=>a[0]*b[1]-a[1]*b[0];
+const camSub=(a,b)=>[a[0]-b[0],a[1]-b[1]];
+function camOffset(input,radius){
+  if(input.length<3||input.length>1200||input.some(p=>p.length!==2||!p.every(Number.isFinite)))throw Error('Contorno inválido.');
+  let p=input.filter((a,i)=>!i||camDist(a,input[i-1])>CAM_EPS);
+  if(p.length>2&&camDist(p[0],p.at(-1))<CAM_EPS)p.pop();
+  for(let stable=false;!stable&&p.length>3;){
+    stable=true;
+    p=p.filter((b,i,array)=>{
+      let a=array[(i+array.length-1)%array.length],c=array[(i+1)%array.length],u=camSub(b,a),v=camSub(c,b);
+      if(Math.abs(camCross(u,v))<=CAM_EPS&&u[0]*v[0]+u[1]*v[1]>0){stable=false;return false}return true;
+    });
+  }
+  if(p.length<3)throw Error('Contorno degenerado.');
+  let area=p.reduce((sum,a,i)=>sum+camCross(a,p[(i+1)%p.length]),0);
+  if(Math.abs(area)<CAM_EPS)throw Error('Contorno sem área.');
+  if(area<0)p=p.slice().reverse();
+  // Check each edge against every vertex: rejects concave and self-intersecting contours.
+  for(let i=0;i<p.length;i++){
+    let a=p[i],b=p[(i+1)%p.length],d=camSub(b,a);
+    if(camDist(a,b)<CAM_EPS||p.some(v=>camCross(d,camSub(v,a))<-CAM_EPS))throw Error('Contorno côncavo ou cruzado ainda não suportado pelo teste.');
+  }
+  return p.map((b,i)=>{
+    let a=p[(i+p.length-1)%p.length],c=p[(i+1)%p.length],u=camSub(b,a),v=camSub(c,b),m=camDist(a,b),n=camDist(b,c);
+    let nu=[u[1]*radius/m,-u[0]*radius/m],nv=[v[1]*radius/n,-v[0]*radius/n],det=camCross(u,v);
+    if(Math.abs(det)<=CAM_EPS)throw Error('Vértices colineares ou duplicados.');
+    let t=camCross(camSub(nv,nu),v)/det,z=[b[0]+nu[0]+t*u[0],b[1]+nu[1]+t*u[1]];
+    if(!z.every(Number.isFinite)||camDist(b,z)>radius*5)throw Error('Canto muito agudo para validar o corte.');
+    return z;
+  });
+}
+function camCenter(poly){
+  const b=poly[0],u=camSub(poly[Math.floor(poly.length/3)],b),v=camSub(poly[Math.floor(2*poly.length/3)],b),d=2*camCross(u,v);
+  if(Math.abs(d)<CAM_EPS)throw Error('Centro do furo indefinido.');
+  let m=u[0]**2+u[1]**2,n=v[0]**2+v[1]**2;
+  return [b[0]+(m*v[1]-n*u[1])/d,b[1]+(u[0]*n-v[0]*m)/d];
+}
+function camCompile(batch,sheet){
+ const r=sheet.recipe;if(batch.length!==1)throw Error('Selecione exatamente uma peça pendente ou em retrabalho na chapa.');
+ if(![r.tool,r.passes,r.depth,r.drill,r.safeZ,r.margin,r.feed,r.plunge,r.drillFeed,r.width,r.height,r.tolerance,r.ramp,r.thickness].every(Number.isFinite)||r.tool<=0||r.depth<=0||r.drill<0||r.safeZ<=0||r.feed<=0||r.plunge<=0||r.drillFeed<=0||!Number.isInteger(r.passes)||r.passes<1||r.passes>40||r.tolerance<0||r.margin<60||r.thickness<=0)throw Error('Confira os valores da receita.');
+ if(r.width!==900||r.height!==1300)throw Error('Esta prévia do Mach3 está configurada para a chapa de 900 × 1300 mm.');
+ if(r.ramp!==0)throw Error('Este primeiro teste usa descida direta. Defina a rampa como 0 mm na receita.');
+ const p=batch[0],radius=r.tool/2,S=pt=>transformPts([pt],p)[0],M=([x,y])=>[x-r.width,r.height-y+10],d2=camDist;
+ if(!['pending','redo'].includes(p.status))throw Error('A peça já não está disponível para esta ordem.');
+ const outline=p.part.outline.map(S),box=bounds(outline);
+ const insideMargin=o=>o.minX-radius>=r.margin-CAM_EPS&&o.minY-radius>=r.margin-CAM_EPS&&o.maxX+radius<=r.width-r.margin+CAM_EPS&&o.maxY+radius<=r.height-r.margin+CAM_EPS;
+ if(!insideMargin(box))throw Error('A fresa não respeita a margem de borda.');
+ if(sheet.pieces.filter(q=>q.id!==p.id).some(q=>{const o=bounds(transformPts(q.part.outline,q));return box.minX-radius<o.maxX-CAM_EPS&&box.maxX+radius>o.minX+CAM_EPS&&box.minY-radius<o.maxY-CAM_EPS&&box.maxY+radius>o.minY+CAM_EPS}))throw Error('A área da fresa encosta em outra peça.');
+ // Use a zero offset only for the conservative convexity/degeneracy validation.
+ camOffset(outline,0);
+ const area=outline.reduce((sum,a,i)=>sum+camCross(a,outline[(i+1)%outline.length]),0);
+ const raw=p.part.legs??p.part.outline.map((a,i)=>({a,b:p.part.outline[(i+1)%p.part.outline.length]}));
+ if(!raw.length||raw.length>1200||raw.some((s,i)=>d2(s.b,raw[(i+1)%raw.length].a)>.001||d2(s.a,s.b)<1e-6))throw Error('O contorno não fecha com precisão suficiente para exportar.');
+ let legs=raw.map(s=>({a:M(S(s.a)),b:M(S(s.b)),...(s.center?{center:M(S(s.center)),sweep:-s.sweep}:{})}));
+ if(area>0)legs=legs.slice().reverse().map(s=>({...s,a:s.b,b:s.a,sweep:s.center?-s.sweep:undefined}));
+ if(legs.some(s=>s.center&&(!Number.isFinite(s.sweep)||Math.abs(d2(s.a,s.center)-d2(s.b,s.center))>.001)))throw Error('Um arco tem raio inconsistente.');
+ let drills=[];
+ if(p.status==='pending')for(const hole of p.part.holes){
+  if(Math.abs((hole.diameter??Infinity)-3)>r.tolerance+1e-9)throw Error('Há um recorte interno que não é marcador de furação.');
+  if(r.drill<=0)throw Error('Informe uma profundidade de furação positiva.');
+  const at=S(camCenter(hole.points));if(!insideMargin(bounds([at])))throw Error('Um furo não respeita a margem.');
+  if(outline.some((v,i)=>{const u=camSub(outline[(i+1)%outline.length],v);return Math.sign(area)*camCross(u,camSub(at,v))/Math.hypot(...u)<radius-CAM_EPS}))throw Error('Um furo fica perto demais do contorno para esta fresa.');
+  drills.push({id:p.id,at,xy:M(at)});
+ }
+ drills.sort((a,b)=>Math.abs(a.xy[1]-b.xy[1])<.001?b.xy[0]-a.xy[0]:a.xy[1]-b.xy[1]);
+ const v=x=>Math.abs(x)<.00005?'0.0000':x.toFixed(4),xy=a=>'X'+v(a[0])+' Y'+v(a[1]),lift='G0 Z'+v(r.safeZ);
+ const f=x=>'F'+(x*60).toFixed(1),ff=f(r.feed),pf=f(r.plunge),df=f(r.drillFeed);
+ let lines=['(ROCHA CNC V0.4 - SOMENTE PREVIA GRAFICA; NAO EXECUTAR)', '(NAO PRESSIONAR CYCLE START. ACIONAMENTOS DESABILITADOS.)',
+  '(ZERO XY 10MM ABAIXO DO CANTO INFERIOR DIREITO; ZERO Z NO TOPO)', '(CENTRO DA FRESA SOBRE A LINHA ORIGINAL. SEM SPINDLE.)',
+  'M00','M05','G21 G17 G90 G94 G40 G80','G91.1',lift];
+ for(const [i,d] of drills.entries())lines.push('(FURO '+(i+1)+')','G0 '+xy(d.xy),'G1 Z'+v(-r.drill)+' '+df,lift);
+ lines.push('G0 '+xy(legs[0].a));
+ for(let k=1;k<=r.passes;k++){
+  lines.push('(CORTE SOBRE A LINHA - PASSADA '+k+'/'+r.passes+')','G1 Z'+v(-r.depth*k/r.passes)+' '+pf);
+  for(const s of legs)lines.push(s.center?(s.sweep>0?'G3 ':'G2 ')+xy(s.b)+' I'+v(s.center[0]-s.a[0])+' J'+v(s.center[1]-s.a[1])+' '+ff:'G1 '+xy(s.b)+' '+ff);
+ }
+ lines.push(lift,'M05','M30');
+ return {lines,cuts:[{id:p.id,path:outline,legs,redo:p.status==='redo'}],drills}
+}
+let camReport='';
+$('export').onclick=()=>{
+  const status=$('camResult'),board=$('camBoard'),out=$('camCode');
+  camReport='';out.value='';board.replaceChildren();$('camSave').disabled=true;
+  $('camDialog').showModal();
+  try{
+    const batch=state.pieces.filter(p=>selected.has(p.id));
+    const result=camCompile(batch,state),r=state.recipe;
+    board.setAttribute('viewBox','0 0 '+r.width+' '+r.height);
+    board.append(svgEl('rect',{x:0,y:0,width:r.width,height:r.height,fill:'#172430'}));
+    for(let p of state.pieces)board.append(svgEl('polygon',{points:poly(transformPts(p.part.outline,p)),fill:'#233746',stroke:'#8ba3b3','stroke-width':2}));
+    for(let c of result.cuts)board.append(svgEl('polygon',{points:poly(c.path),fill:'none',stroke:'#52d5b0','stroke-width':4}));
+    for(let d of result.drills)board.append(svgEl('circle',{cx:d.at[0],cy:d.at[1],r:7,fill:'#ffca70'}));
+    status.textContent=result.drills.length+' furo(s) antes do corte · '+result.cuts.length+' peça(s) × '+r.passes+' passadas.'+(r.depth>r.thickness?' Atenção: corte '+(r.depth-r.thickness).toFixed(2)+' mm abaixo do MDF.':'');
+    out.value=result.lines.join('\n');
+    camReport=result.lines.join('\r\n')+'\r\n';
+    $('camSave').disabled=false;
+  }catch(e){status.textContent=e.message}
+};
+$('camSave').onclick=()=>{if(!camReport)return;const a=document.createElement('a');let url=URL.createObjectURL(new Blob([camReport],{type:'text/plain;charset=utf-8'}));a.href=url;a.download='Rocha-CNC-PREVIA-NAO-EXECUTAR.tap';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+
+</script></body></html>
