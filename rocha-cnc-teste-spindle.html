@@ -1,0 +1,860 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><link rel="manifest" href="./rocha-cnc-app.webmanifest"><link rel="icon" type="image/png" href="./rocha-cnc-192.png"><link rel="apple-touch-icon" href="./rocha-cnc-192.png"><meta name="theme-color" content="#10151c"><title>Rocha CNC • teste de spindle e quinas</title><style>
+:root{color-scheme:dark;--bg:#10151c;--panel:#19212b;--line:#334152;--text:#edf3f8;--muted:#a9b9c9;--accent:#52d5b0}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:#263344;color:var(--text);padding:11px 13px;border-radius:10px;font-weight:650;min-height:44px}button:disabled{opacity:.45;cursor:not-allowed}button.primary{background:var(--accent);color:#10251f;border-color:var(--accent)}button.danger{color:#ffc5c2}header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line);gap:12px}h1,h2,h3,p{margin:0}h1{font-size:23px;letter-spacing:-.5px}h2{font-size:16px}small,.muted{color:var(--muted)}.tag{font-size:12px;color:var(--accent);background:#183b34;padding:5px 9px;border-radius:20px}.actions{display:flex;gap:8px;flex-wrap:wrap}main{display:grid;grid-template-columns:minmax(255px,30%) minmax(0,1fr);gap:14px;padding:14px;max-width:1700px;margin:auto}.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px;min-width:0}.head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.catalog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.product{min-width:0;text-align:left;display:flex;flex-direction:column;gap:5px;padding:9px;background:#222e3b}.product svg,.product img{width:100%;height:74px;object-fit:contain;background:#141c25;border-radius:7px}.product strong{font-size:13px;overflow-wrap:anywhere}.product small{font-size:11px}.catalog-item{position:relative}.catalog-item .edit{width:100%;font-size:11px;min-height:32px;padding:4px;margin-top:3px}.product{width:100%}.status{padding:10px 12px;border-radius:8px;background:#202d3b;font-size:13px;margin:12px 0;min-height:40px;overflow-wrap:anywhere}.stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}.stats div{flex:1;min-width:100px;background:#222e3b;padding:10px;border-radius:8px}.stats b{display:block;font-size:20px}.board{background:#101820;border-radius:10px;padding:8px;overflow:hidden}.board svg{display:block;width:100%;height:auto;max-height:65vh;touch-action:manipulation}.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;margin:10px 0;color:var(--muted)}.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.footnote{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.5}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fields label{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:13px}.fields input{width:100%;background:#101820;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px}dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:20px;width:min(95vw,570px);max-height:90vh;overflow:auto}dialog::backdrop{background:#000a}dialog p{margin:12px 0;line-height:1.5}.wide{grid-column:1/-1}.warning{color:#ffd18a}.sel{outline:2px solid var(--accent)}@media(max-width:700px){main{grid-template-columns:1fr;padding:9px;gap:9px}header{padding:12px} .catalog{grid-template-columns:repeat(3,minmax(0,1fr))}.product svg,.product img{height:55px}.panel{padding:10px}.board svg{max-height:none}.fields{gap:8px}}@media(max-width:380px){.catalog{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+main{grid-template-columns:minmax(0,1fr);width:min(100%,950px)}header{max-width:950px;margin:auto}.catalog{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.catalog-item{flex:0 0 clamp(105px,29vw,140px);scroll-snap-align:start}.product{min-height:105px}.product svg,.product img{height:52px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.stats div{min-width:0;padding:8px}.stats small{font-size:11px}.board{max-width:445px;margin:auto;width:100%;padding:6px}.board svg{max-height:none}.stage{display:grid;grid-template-columns:minmax(0,445px) minmax(0,1fr);gap:14px}.stage-info{min-width:0}.kicker{font-size:11px;text-transform:uppercase;color:var(--accent);letter-spacing:.09em;margin-bottom:3px}.toolbar button{font-size:13px}.toolbar button[hidden]{display:none}.board g[role=button]{cursor:pointer}.board g[role=button]:focus-visible{outline:3px solid white}.stats div:nth-child(1){border-left:2px solid var(--accent)}.stats div:nth-child(2){border-left:2px solid #78abfc}.stats div:nth-child(4){border-left:2px solid #f2b35d}
+@media(max-width:700px){.stage{display:block}.catalog-item{flex-basis:110px}.actions button{min-height:38px;padding:7px 9px;font-size:12px}.head button{padding:8px 10px}.stats small{font-size:10px}}
+#camDialog{width:min(95vw,700px)}#camBoard{display:block;width:100%;height:auto;max-height:43vh;border-radius:8px;background:#172430}#camCode{display:block;width:100%;min-height:170px;margin:8px 0 12px;background:#101820;color:var(--text);padding:10px;border-radius:8px;border:1px solid var(--line);font:12px ui-monospace,monospace;resize:vertical}#camResult{font-size:14px;font-weight:650}#cloudDialog form{display:grid;gap:9px}#cloudDialog input:not([type=file]){width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#101820;color:var(--text)}#cloudDialog label{display:block;font-size:13px}#cloudDialog small{line-height:1.4}#cloudBadge{color:var(--accent)}#cloudFeedback{color:#ffdb9c;overflow-wrap:anywhere}#cloudDialog [hidden]{display:none}#installRocha[hidden]{display:none}@media(display-mode:standalone){body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}}</style></head><body><header><div><h1>Rocha CNC <span class="tag">v0.6.2 · envio Mach3 · catálogo corrigido</span></h1><small>Do catálogo à chapa, sem redesenhar.</small></div><div class="actions"><button class="primary" id="cloudOpen">Catálogo na nuvem</button><button type="button" id="installRocha">Como instalar</button><button id="settings">Receita / chapa</button><button id="backup">Salvar backup</button><button id="restore">Restaurar</button><input type="file" accept=".json" id="restoreFile" hidden></div></header><main><section class="panel"><div class="head"><div><p class="kicker">01 · Escolher produto</p><h2>Catálogo de produtos</h2></div><button class="primary" id="newProduct">+ DXF</button></div><p class="muted" style="font-size:12px;margin-bottom:10px">Um toque = uma unidade. Deslize para ver mais.</p><p class="top-caption" id="cloudBadge" aria-live="polite">Catálogo local · nuvem desconectada</p><div class="catalog" id="catalog"></div></section><section class="panel"><div class="head"><div><p class="kicker">02 · Montar a chapa</p><h2>Chapa ativa <span id="sheetDim" class="muted"></span></h2><small id="sheetId"></small></div><div class="actions"><button id="newSheet">Nova chapa</button><button id="newSheet5">Nova chapa · 5 mm</button></div></div><div class="stats"><div><small>Pendentes</small><b id="pending"></b></div><div><small>Conferir</small><b id="check"></b></div><div><small>Usinadas</small><b id="done"></b></div><div><small>Retrabalho</small><b id="redo"></b></div></div><div class="stage"><div class="board"><svg id="board" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Chapa e peças selecionáveis"></svg></div><div class="stage-info"><div class="legend"><span><i class="dot" style="background:#78abfc"></i>Conferir</span><span><i class="dot" style="background:#52d5b0"></i>Pendente</span><span><i class="dot" style="background:#69798a"></i>Usinada</span><span><i class="dot" style="background:#f2b35d"></i>Retrabalho</span><span><i class="dot" style="background:#eaf3ff"></i>Selecionada</span></div><p class="footnote" id="rules"></p><div class="status" id="status" role="status" aria-live="polite"></div><div class="toolbar" aria-label="Ações da seleção"><button id="duplicate" hidden>Duplicar peça</button><button id="remove" class="danger" hidden>Remover da chapa</button><button id="removeUnit" class="danger" hidden>Remover unidade inteira</button><button id="markDone" class="primary" hidden>Confirmar que soltou</button><button id="rework" hidden>Não soltou · retrabalho</button><button id="clearSel" hidden>Limpar seleção</button></div>
+<div class="toolbar"><button id="preview" class="primary">Prévia de produção</button><button id="run" hidden>Simular usinagem</button><button id="export">Gerar prévia Mach3 (.tap)</button></div>
+<p class="footnote">Versão de teste: o .tap serve apenas para conferir o desenho no Mach3. Não aciona a CNC. Selecione as peças na chapa. A prévia inclui somente as selecionadas. O encaixe reserva a área retangular das peças, sem aproveitar vãos entre curvas. Salve um backup antes de trocar de navegador ou de chapa.</p></div></div></section></main>
+<dialog id="recipeDialog"><div class="head"><h2>Receita geral / chapa</h2><button data-close="recipeDialog">Fechar</button></div><form id="recipeForm"><div class="fields" id="recipeFields"></div><p class="footnote">Parâmetros de planejamento, ainda não utilizados para gerar percursos. Dimensões da chapa e fresa só podem ser alteradas numa chapa vazia.</p><button class="primary" type="submit">Salvar receita</button></form></dialog>
+<dialog id="productDialog"><div class="head"><h2 id="productTitle">Cadastrar produto</h2><button data-close="productDialog">Fechar</button></div><form id="productForm"><div class="fields"><label class="wide">Nome<input id="pname" required maxlength="100" placeholder="Porta-condimentos"></label><label class="wide">Arquivo DXF (mm; ASCII)<input id="dxfFile" type="file" accept=".dxf"></label><label class="wide">Foto opcional<input id="photoFile" type="file" accept="image/*"></label></div><p id="productInfo" class="muted">Importe contornos fechados. Círculos internos de 2 mm até 3 mm mais a tolerância representam centros de furação na prévia; o diâmetro da fresa vem da receita.</p><div id="productPreview"></div><p class="warning" id="productError"></p><div class="actions"><button class="primary" type="submit">Salvar produto</button><button class="danger" id="deleteProduct" type="button">Excluir produto</button></div></form></dialog>
+<dialog id="previewDialog"><div class="head"><h2>Prévia da ordem</h2><button data-close="previewDialog">Fechar</button></div><div id="previewText"></div><p class="warning">Esta é uma prévia geométrica, não um percurso CAM. Não executar na CNC.</p></dialog>
+<dialog id="camDialog"><div class="head"><h2>Teste de percurso · sem executar</h2><button data-close="camDialog">Fechar</button></div><p class="warning">SOMENTE PRÉVIA GRÁFICA. No Mach3, abra em Load G-Code com os acionamentos desabilitados. Não aperte Cycle Start. O arquivo contém movimentos e não está liberado para usinagem.</p><p id="camResult" role="status"></p><svg id="camBoard" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Centro da fresa em verde e centros de furação em amarelo"></svg><p class="footnote">Verde: centro da fresa sobre a linha original. Amarelo: centros dos furos. X fica negativo para dentro da chapa; Y cresce para cima. Zero XY: 10 mm abaixo do canto inferior direito. Z zero: topo do MDF.</p><label for="camCode" class="muted">Código de prévia (não executar)</label><textarea id="camCode" readonly spellcheck="false"></textarea><div class="actions"><button class="primary" id="camSendMach" disabled>Enviar prévia ao Mach3</button><button id="camSendLAN" type="button" disabled>Enviar ao PC pela rede</button><button id="camLANSettings" type="button">Configurar PC</button><button id="camSave" disabled>Baixar .tap para prévia</button></div>
+<fieldset><legend>Spindle e quinas · teste separado</legend>
+<p>Z seguro → 18.000 RPM → 7 segundos → primeiro XY. Estes arquivos não são enviados pelo conector de prévia.</p>
+<label for="shopUnit">No Mach3, a opção G04 Dwell param in Milliseconds está:</label>
+<select id="shopUnit"><option value="">Confirme antes de gerar</option><option value="s">Desmarcada (segundos)</option><option value="ms">Marcada (milissegundos)</option></select>
+<div class="actions"><button type="button" id="shopAir" disabled>Baixar teste no ar (.tap)</button><button type="button" id="shopCut" disabled>Baixar usinagem (.tap)</button></div>
+<p class="footnote">O teste no ar liga o spindle, mas mantém Z seguro. Na usinagem, o centro da fresa segue a linha do DXF; não há compensação de raio. G61 nas quinas, G64 nas transições suaves.</p><p id="shopInfo" role="status"></p></fieldset><p id="machBridgeInfo" class="footnote" role="status" aria-live="polite">No PC da CNC, abra o conector de teste antes de enviar. O botão só carrega a prévia.</p></dialog><dialog id="cloudDialog"><div class="head"><h2>Catálogo na nuvem</h2><button data-close="cloudDialog">Fechar</button></div><p>Só o catálogo sincroniza. A chapa, as peças na chapa e a receita continuam neste navegador.</p>
+<form id="cloudAuthForm"><label>E-mail do Supabase<input id="cloudEmail" type="email" autocomplete="email" required></label><label>Senha do catálogo<input id="cloudPassword" type="password" autocomplete="current-password" minlength="8" required></label><label><input id="cloudKeep" type="checkbox" style="width:auto"> Manter conectado neste aparelho (só em aparelho pessoal)</label>
+<div class="actions"><button class="primary" id="cloudLogin" type="submit">Entrar</button><button id="cloudSignup" type="submit">Criar acesso</button></div>
+<small>No primeiro acesso, use o e-mail da sua conta do Supabase. Se receber uma confirmação, confirme e volte aqui para entrar. Use o mesmo login no PC e no celular.</small></form>
+<div class="toolbar" id="cloudOnline" hidden><small id="cloudMode"></small><button id="cloudRemember" type="button">Manter conectado neste aparelho</button><button id="cloudLogout">Sair</button></div>
+<div class="toolbar"><button id="copyV4">Copiar catálogo da versão anterior</button><button id="catalogImport">Importar catálogo de um backup</button><input type="file" accept=".json" id="catalogFile" hidden></div>
+<p class="footnote">Ao entrar, o catálogo local é enviado automaticamente. Editar atualiza a mesma peça, com histórico. A chapa não sincroniza.</p>
+<p id="cloudFeedback" role="status" aria-live="polite"></p></dialog>
+<dialog id="lanDialog"><div class="head"><h2>Enviar ao PC pela rede</h2><button data-close="lanDialog" type="button">Fechar</button></div><p>Abra o Receptor Rocha CNC no PC. Use o celular na mesma rede privada. Esta ação só envia a prévia; não inicia a máquina.</p><form id="lanForm"><div class="fields"><label class="wide">Endereço mostrado no PC<input id="lanAddress" placeholder="http://192.168.0.10:37873" autocomplete="off" spellcheck="false" required></label><label class="wide">Código mostrado no PC<input id="lanPair" autocomplete="off" spellcheck="false" required maxlength="16"></label></div><label><input id="lanRemember" type="checkbox" checked> Lembrar este PC neste aparelho pessoal</label><p id="lanMessage" role="status"></p><button type="button" id="lanForget">Esquecer este PC</button><button type="button" id="lanManual" hidden>Abrir alternativa de envio</button><button class="primary" type="submit">Conectar e enviar prévia</button></form></dialog><dialog id="installInfo"><div class="head"><h2>Instalar Rocha CNC</h2><button type="button" id="closeInstallInfo">Fechar</button></div><p>No Android, abra este endereço no Chrome. No menu de três pontos, toque em <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong> e escolha <strong>Instalar</strong>, se aparecer.</p><p>Depois, abra pelo ícone Rocha CNC na tela inicial. Use o mesmo perfil do Chrome pra manter o catálogo e a chapa deste aparelho.</p></dialog><script>
+(()=>{
+ const btn=document.getElementById('installRocha'), help=document.getElementById('installInfo'), mode=matchMedia('(display-mode: standalone)');
+ let promptEvent=null,installed=false;
+ document.getElementById('closeInstallInfo').onclick=()=>help.close();
+ const syncButton=()=>{btn.hidden=installed||mode.matches||navigator.standalone===true;btn.textContent=promptEvent||typeof navigator.install==='function'?'Instalar app':'Como instalar'}
+ mode.addEventListener?.('change',syncButton);syncButton();
+ window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();promptEvent=event;syncButton()});
+ window.addEventListener('appinstalled',()=>{installed=true;promptEvent=null;syncButton();if(help.open)help.close()});
+ btn.onclick=async()=>{
+  if(!promptEvent){
+   if(typeof navigator.install==='function')try{await navigator.install();return}catch{}
+   if(!help.open)help.showModal();return
+  }
+  const pending=promptEvent;promptEvent=null;
+  try{await pending.prompt();const choice=await pending.userChoice;if(choice?.outcome==='accepted'){installed=true;syncButton()}}
+  catch{if(!help.open)help.showModal()}
+ };
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('./rocha-cnc-app-sw.js',{scope:'./rocha-cnc-envio-mach3.html',updateViaCache:'none'}).catch(()=>{});
+})();
+</script><script>
+'use strict';
+const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg', KEY='rocha-cnc-v06-previa-lote';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9), clone=x=>JSON.parse(JSON.stringify(x));
+const rect=(w,h)=>[[0,0],[w,0],[w,h],[0,h]], circle=(x,y,r,n=40)=>Array.from({length:n},(_,i)=>[x+r*Math.cos(i*2*Math.PI/n),y+r*Math.sin(i*2*Math.PI/n)]);
+const bounds=pts=>{let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;for(const [x,y] of pts){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y)}return {minX,minY,maxX,maxY,w:maxX-minX,h:maxY-minY}};
+const mkPart=(name,outline,holes=[])=>{const b=bounds(outline);let shift=p=>[p[0]-b.minX,p[1]-b.minY];return {name,w:b.w,h:b.h,outline:outline.map(shift),holes:holes.map(h=>({...h,points:h.points.map(shift)}))}};
+function demoShelf(n){let s=n*10;return mkPart('Prateleira '+n,[[0,0],[s,0],...Array.from({length:24},(_,i)=>{let a=(i+1)*Math.PI/48;return [s*Math.cos(a),s*Math.sin(a)]})],[{points:circle(15,15,1.5),diameter:3},{points:circle(s-25,15,1.5),diameter:3}])}
+function demos(){return [20,25,30,35].map(n=>({id:uid(),name:'Prateleira '+n+' cm',demo:true,parts:[demoShelf(n)]})).concat([{id:uid(),name:'Nicho retangular',demo:true,parts:[[300,110],[300,110],[220,110],[220,110]].map(([w,h],i)=>mkPart('Painel '+(i+1),rect(w,h)))},{id:uid(),name:'Porta-condimentos',demo:true,parts:[[300,90],[300,90],[300,70],[90,180],[90,180],[300,35]].map(([w,h],i)=>mkPart('Componente '+(i+1),rect(w,h)))}])}
+const defaults={width:900,height:1300,margin:60,gap:10,tool:3.175,thickness:15,depth:19,passes:5,feed:46.5666666667,plunge:15,drill:4,drillFeed:5,safeZ:20.32,ramp:0,tolerance:.15};
+let storageOK=true, state;try{const raw=localStorage.getItem(KEY);if(raw)state=JSON.parse(raw)}catch(e){storageOK=false}if(!state||!state.recipe||!Array.isArray(state.products)||!Array.isArray(state.pieces))state={recipe:clone(defaults),products:demos(),pieces:[],sheet:uid()};let selected=new Set(), editing=null, imported=null, photo=null, message='Toque em um produto para começar.';
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){storageOK=false} }
+function say(s){message=s;renderStatus()}
+function renderStatus(){ $('status').textContent=message+(storageOK?'':' • Armazenamento local indisponível/cheio: salve um backup.'); }
+function svgEl(tag,attrs={}){let e=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));return e}
+function poly(pts){return pts.map(p=>p.join(',')).join(' ')}
+function renderThumb(parts){let svg=svgEl('svg',{viewBox:'0 0 110 78','aria-hidden':'true'});parts=(Array.isArray(parts)?parts:[]).filter(p=>p&&Array.isArray(p.outline)&&p.outline.length>=3&&Number.isFinite(p.w)&&Number.isFinite(p.h)&&p.w>0&&p.h>0);if(!parts.length)return svg;let cols=Math.min(parts.length,3),rows=Math.ceil(parts.length/cols);parts.slice(0,12).forEach((p,i)=>{let cw=100/cols,ch=68/rows,scale=Math.min((cw-5)/p.w,(ch-5)/p.h);let g=svgEl('g',{transform:`translate(${5+(i%cols)*cw+(cw-p.w*scale)/2},${5+Math.floor(i/cols)*ch+(ch-p.h*scale)/2}) scale(${scale})`});g.append(svgEl('polygon',{points:poly(p.outline),fill:'#94714d',stroke:'#e5c79e','stroke-width':1/scale}));svg.append(g)});return svg}
+function drawCatalog(){const root=$('catalog');root.replaceChildren();for(const p of cloudProductsVisible()){let box=document.createElement('div');box.className='catalog-item';let b=document.createElement('button');b.className='product';if(p.photo){let img=document.createElement('img');img.src=p.photo;img.alt='';b.append(img)}else b.append(renderThumb(p.parts));let t=document.createElement('strong');t.textContent=p.name;b.append(t);let sub=document.createElement('small');sub.textContent=(p.parts?.length??0)+' peça(s)'+(p.demo?' • exemplo':p.cloudOwner?' • nuvem':'');b.append(sub);b.onclick=()=>{try{cleanCloudProduct(p);addProduct(p)}catch(e){say('Produto preservado, mas não pode entrar na chapa: '+e.message)}};box.append(b);let edit=document.createElement('button');edit.className='edit';edit.textContent='Editar';edit.onclick=()=>openProduct(p);if(p.sync?.conflict)edit.textContent='Editar rascunho';box.append(edit);root.append(box)}}
+function dims(p){return p.rot%180===90?{w:p.part.h,h:p.part.w}:{w:p.part.w,h:p.part.h}}
+function clearance(){return Math.max(5,state.recipe.gap,state.recipe.tool+.5)}
+function border(){return Math.max(5,state.recipe.margin)+state.recipe.tool/2}
+const NEST_ERR=.06,NEST_EPS=1e-7,nestCache=new WeakMap();
+function nestPoly(part){
+ if(nestCache.has(part))return nestCache.get(part);
+ const raw=part.legs, pts=[];let pad=0;
+ if(raw?.length){
+  for(let i=0;i<raw.length;i++){
+   const e=raw[i],next=raw[(i+1)%raw.length];
+   if(Math.hypot(e.b[0]-next.a[0],e.b[1]-next.a[1])>.0011)throw Error('Contorno aberto no encaixe.');
+   pts.push(e.a);
+   if(e.center){
+    const [cx,cy]=e.center,r=Math.hypot(e.a[0]-cx,e.a[1]-cy),ang=Math.atan2(e.a[1]-cy,e.a[0]-cx);
+    if(!(r>0)||!Number.isFinite(e.sweep)||Math.abs(e.sweep)>2*Math.PI+1e-8||Math.hypot(cx+r*Math.cos(ang+e.sweep)-e.b[0],cy+r*Math.sin(ang+e.sweep)-e.b[1])>.003)throw Error('Arco inconsistente no encaixe.');
+    const n=Math.max(1,Math.ceil(Math.abs(e.sweep)*Math.sqrt(r/(8*.05))));
+    if(pts.length+n>4000)throw Error('Contorno muito detalhado para o encaixe.');
+    for(let k=1;k<n;k++){let a=ang+e.sweep*k/n;pts.push([cx+r*Math.cos(a),cy+r*Math.sin(a)])}
+    pad=NEST_ERR;
+   }
+  }
+ }else pts.push(...part.outline);
+ if(pts.length<3||pts.length>4000||pts.some(q=>!q.every(Number.isFinite)))throw Error('Contorno inválido no encaixe.');
+ const b=bounds(pts),keys=raw?.length?raw.map(e=>e.a):pts;
+ function thin(axis){
+  const a=[...new Set(keys.map(v=>v[axis]).map(v=>Math.round(v*1000)/1000))].sort((u,v)=>u-v);
+  return a.length<=8?a:a.filter((_,i)=>i===0||i===a.length-1||i%Math.ceil(a.length/7)===0);
+ }
+ const g={pts,pad,anchorsX:[b.minX,b.maxX,...thin(0)],anchorsY:[b.minY,b.maxY,...thin(1)]};nestCache.set(part,g);return g
+}
+function nestShape(p){
+ const g=nestPoly(p.part),pts=transformPts(g.pts,p),b=bounds(pts),q=g.pad;
+ const seg=pts.map((u,i)=>{const v=pts[(i+1)%pts.length];return [u,v,Math.min(u[0],v[0]),Math.min(u[1],v[1]),Math.max(u[0],v[0]),Math.max(u[1],v[1])]});
+ const xs=[],ys=[];for(const x of g.anchorsX)for(const y of g.anchorsY){const a=transformPt(x,y,p);xs.push(a[0]);ys.push(a[1])}
+ return {pts,b,pad:q,seg,xs:[b.minX,b.maxX,...new Set(xs)],ys:[b.minY,b.maxY,...new Set(ys)]}
+}
+function nestOverlap(a,b,g,dx=0,dy=0){
+ const gap=g+a.pad+b.pad+NEST_EPS,U=a.b,V=b.b;
+ if(U.maxX+dx+gap<V.minX||V.maxX+gap<U.minX+dx||U.maxY+dy+gap<V.minY||V.maxY+gap<U.minY+dy)return false;
+ const G2=gap*gap,turn=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+ function dist(p,u,v){const x=v[0]-u[0],y=v[1]-u[1],d=x*x+y*y,k=d?Math.max(0,Math.min(1,((p[0]-u[0])*x+(p[1]-u[1])*y)/d)):0;return (p[0]-u[0]-k*x)**2+(p[1]-u[1]-k*y)**2}
+ for(const [u,v,l,t,r,z] of a.seg){
+  const lx=l+dx,ty=t+dy,rx=r+dx,zx=z+dy;let P,Q;
+  for(const [s,w,L,T,R,Z] of b.seg){
+   if(rx+gap<L||R+gap<lx||zx+gap<T||Z+gap<ty)continue;
+   P??=[u[0]+dx,u[1]+dy]; Q??=[v[0]+dx,v[1]+dy];
+   if((turn(P,Q,s)>0)!==(turn(P,Q,w)>0)&&(turn(s,w,P)>0)!==(turn(s,w,Q)>0))return true;
+   if(dist(P,s,w)<G2||dist(Q,s,w)<G2||dist(s,P,Q)<G2||dist(w,P,Q)<G2)return true;
+  }
+ }
+ const A=a.pts[0], B=b.pts[0];
+ return camInside([A[0]+dx,A[1]+dy],b.pts)||camInside([B[0]-dx,B[1]-dy],a.pts)
+}
+function nestWithin(g,r,pad,x=0,y=0){
+ return g.b.minX+x-g.pad>=pad-NEST_EPS&&g.b.minY+y-g.pad>=pad-NEST_EPS&&g.b.maxX+x+g.pad<=r.width-pad+NEST_EPS&&g.b.maxY+y+g.pad<=r.height-pad+NEST_EPS;
+}
+function compactGrid(part,existing,r,m,g,placed){
+ if(r.margin!==5||r.gap!==5||existing.some(p=>p.rot!==0||Math.abs(p.part.w-part.w)>.001||Math.abs(p.part.h-part.h)>.001))return null;
+ const q=nestShape({part,rot:0,x:0,y:0}),w=q.b.w+2*q.pad,h=q.b.h+2*q.pad,d=g+.004,px=w+d,py=h+d;
+ const nx=Math.floor((r.width-2*m+d)/px),ny=Math.floor((r.height-2*m+d)/py);
+ if(nx<1||ny<1)return null;
+ const x0=(r.width-(nx*px-d))/2-q.b.minX+q.pad,y0=(r.height-(ny*py-d))/2-q.b.minY+q.pad;
+ const spots=new Set();
+ for(const p of existing){
+  const i=Math.round((p.x-x0)/px),j=Math.round((p.y-y0)/py);
+  if(i<0||i>=nx||j<0||j>=ny||Math.abs(p.x-x0-i*px)>.01||Math.abs(p.y-y0-j*py)>.01)return null;
+  spots.add(j*nx+i);
+ }
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+  if(spots.has(j*nx+i))continue;
+  const x=x0+i*px,y=y0+j*py;
+  if(nestWithin(q,r,m,x,y)&&!placed.some(p=>nestOverlap(q,p,g,x,y)))return {x,y,rot:0,score:y*r.width+x};
+ }
+ return null;
+}
+function repeatRowPlan(items,r,g,m){
+ if(!items.length||items.length>100||r.width!==900||r.height!==1300||r.gap!==5||r.margin!==5)return null;
+ const part=items[0].part, identity=JSON.stringify(part);
+ if(items.some(p=>p.status!=='pending'||JSON.stringify(p.part)!==identity))return null;
+ const grids=[ [0,180], [180,0], [90,270], [270,90] ];
+ let best=null;
+ for(const pair of grids)for(const shift of [0,12,-12,24,-24]){
+  const shapes=pair.map(rot=>nestShape({part,rot,x:0,y:0})),pad=Math.max(shapes[0].pad,shapes[1].pad);
+  const w=Math.max(...shapes.map(s=>s.b.w))+2*pad,stepX=w+g+.008+Math.abs(shift),cols=Math.floor((r.width-2*m+g+.008-Math.abs(shift))/stepX);
+  if(cols<1)continue;
+  const x0=(r.width-((cols-1)*stepX+w))/2;
+  const rows=[];
+  for(let j=0;j<Math.ceil(items.length/cols);j++){
+   const s=shapes[j%2],offsetX=x0+pad-s.b.minX+(j%2?shift/2:-shift/2);
+   let lo=rows.length?rows.at(-1).top+.01:m,hi=lo;
+   const pos=y=>({part,rot:pair[j%2],x:offsetX,y:y+pad-s.b.minY});
+   const fits=y=>{const p=pos(y),b=nestShape(p);return rows.every(q=>!nestOverlap(b,q.shape,g)&&(cols===1||(!nestOverlap(b,q.shape,g,stepX)&&!nestOverlap(b,q.shape,g,-stepX))))};
+   while(hi<=r.height&& !fits(hi))hi+=8;
+   if(hi>r.height)break;
+   if(hi>lo){for(let k=0;k<15;k++){const mid=(lo+hi)/2;if(fits(mid))hi=mid;else lo=mid}hi+=.004}
+   const p=pos(hi),b=nestShape(p);
+   if(!fits(hi)||!nestWithin(b,r,m))break;
+   rows.push({top:hi,position:p,shape:b});
+  }
+  if(rows.length*cols<items.length)continue;
+  const plan=items.map((p,i)=>{const t=rows[Math.floor(i/cols)].position;return {...p,rot:t.rot,x:t.x+(i%cols)*stepX,y:t.y}});
+  const b=plan.map(nestShape);if(b.some((q,i)=>!nestWithin(q,r,m)||b.slice(0,i).some(s=>nestOverlap(q,s,g))))continue;
+  const use=Math.max(...b.map(s=>s.b.maxY+s.pad));
+  if(!best||use<best.use)best={plan,use,cols,rows:rows.length};
+ }
+ return best?.plan??null;
+}
+function place(part,existing){
+ const r=state.recipe,g=clearance(),m=border(),placed=existing.map(nestShape);let best=null;
+ const grid=compactGrid(part,existing,r,m,g,placed);if(grid)return grid;
+ for(const rot of [0,90,180,270]){
+  const q=nestShape({part,rot,x:0,y:0}),qx=q.b,qpad=q.pad;
+  const minX=m-qx.minX+qpad,minY=m-qx.minY+qpad,maxX=r.width-m-qx.maxX-qpad,maxY=r.height-m-qx.maxY-qpad;
+  if(minX>maxX+NEST_EPS||minY>maxY+NEST_EPS)continue;
+  const xs=new Set([minX,maxX]),ys=new Set([minY,maxY]);
+  const plus=(set,v,min,max,side)=>{v=(side>0?Math.ceil(v*1000):Math.floor(v*1000))/1000;if(v>=min-NEST_EPS&&v<=max+NEST_EPS)set.add(v)};
+  for(const p of placed){
+   const d=g+p.pad+qpad+.003;
+   for(const x of p.xs){for(const j of q.xs){plus(xs,x+d-j,minX,maxX,1);plus(xs,x-d-j,minX,maxX,-1)}}
+   for(const y of p.ys){for(const j of q.ys){plus(ys,y+d-j,minY,maxY,1);plus(ys,y-d-j,minY,maxY,-1)}}
+  }
+  function fast(set){const a=[...set].sort((a,b)=>a-b);if(a.length<=128)return a;const stride=Math.ceil((a.length-32)/96);return a.filter((_,i)=>i<32||i===a.length-1||(i-32)%stride===0)}
+  const xa=fast(xs),ya=fast(ys);
+  for(const y of ya){
+   if(best&&y*r.width+minX>best.score)break;
+   for(const x of xa){
+    const score=y*r.width+x+rot*1e-7;
+    if(best&&score>=best.score)break;
+    if(placed.some(p=>nestOverlap(q,p,g,x,y)))continue;
+    best={x,y,rot,score};break;
+   }
+  }
+ }
+ return best
+}
+function newInstance(part,product,unit=uid()){return {id:uid(),unit,productId:product.id,productName:product.name,demo:!!product.demo,part:clone(part),status:'pending'}}
+function appendBatch(batch){
+if(state.pieces.length+batch.length>250){say('Limite do protótipo: 250 peças por chapa.');return false}
+function fit(base,items){let result=base.slice();for(const p of items){let pos=place(p.part,result);if(!pos)return null;result.push({...p,...pos})}return result}
+let current;try{
+ const all=state.pieces.concat(batch),part=all[0]?.part,r=state.recipe,g=clearance(),m=border();
+ if(part&&part.w>220&&part.h>220&&part.w<300&&part.h<300&&r.margin===5&&r.gap===5){
+  const cols=Math.floor((r.width-2*m+g)/(part.w+g)),rows=Math.floor((r.height-2*m+g)/(part.h+g));
+  if(all.length>cols*rows)current=repeatRowPlan(all,r,g,m);
+ }
+ if(!current)current=fit(state.pieces,batch);
+}catch(e){say(e.message+' A chapa não mudou.');return false}
+if(!current){let fixed=state.pieces.filter(p=>p.status!=='pending'),pending=state.pieces.filter(p=>p.status==='pending').concat(batch);
+pending.sort((a,b)=>b.part.w*b.part.h-a.part.w*a.part.h);
+let packed;try{packed=fit(fixed,pending)}catch(e){say(e.message+' A chapa não mudou.');return false}
+if(packed){let positions=new Map(packed.map(p=>[p.id,p]));current=state.pieces.concat(batch).map(p=>positions.get(p.id))}
+}
+if(!current){say('O encaixe não encontrou espaço para a unidade inteira. A chapa não mudou.');return false}
+state.pieces=current;selected.clear();save();render();return true
+}
+function addProduct(p){let unit=uid(),batch=p.parts.map(part=>newInstance(part,p,unit));if(appendBatch(batch))say(p.name+' · 1 unidade encaixada ('+batch.length+' componente(s)).')}
+function transformPt(x,y,p){const w=p.part.w,h=p.part.h;return p.rot===90?[p.x+h-y,p.y+x]:p.rot===180?[p.x+w-x,p.y+h-y]:p.rot===270?[p.x+y,p.y+w-x]:[p.x+x,p.y+y]}
+function transformPts(pts,p){return pts.map(([x,y])=>transformPt(x,y,p))}
+function render(){let r=state.recipe; $('sheetDim').textContent=` • ${r.width} × ${r.height} mm`;$('sheetId').textContent='Chapa '+state.sheet.slice(-6).toUpperCase();$('rules').textContent=`Borda livre: ${r.margin} mm · Entre desenhos: ${clearance().toFixed(1)} mm`;for(const s of ['pending','check','done','redo'])$(s).textContent=state.pieces.filter(p=>p.status===s).length;let board=$('board');board.setAttribute('viewBox',`-20 -20 ${r.width+40} ${r.height+40}`);board.replaceChildren();let pattern=svgEl('pattern',{id:'grid',width:100,height:100,patternUnits:'userSpaceOnUse'});pattern.append(svgEl('path',{d:'M 100 0 L 0 0 0 100',stroke:'#c8ac87','stroke-width':1,fill:'none'}));let defs=svgEl('defs');defs.append(pattern);board.append(defs,svgEl('rect',{x:0,y:0,width:r.width,height:r.height,rx:3,fill:'#806444',stroke:'#d9ba8c','stroke-width':3}),svgEl('rect',{x:0,y:0,width:r.width,height:r.height,fill:'url(#grid)'}));let m=border();board.append(svgEl('rect',{x:m,y:m,width:Math.max(0,r.width-2*m),height:Math.max(0,r.height-2*m),fill:'none',stroke:'#f4dcb1','stroke-dasharray':'10 7','stroke-width':2}));for(let [i,p] of state.pieces.entries()){let chosen=selected.has(p.id),g=svgEl('g',{tabindex:0,role:'button','aria-label':'Peça '+(i+1)+' · '+p.productName+' · '+({pending:'pendente',check:'conferir',done:'usinada',redo:'retrabalho'}[p.status]),'aria-pressed':chosen});let color={pending:'#52d5b0',check:'#78abfc',done:'#69798a',redo:'#f2b35d'}[p.status];g.append(svgEl('polygon',{points:poly(transformPts(p.part.outline,p)),fill:color,'fill-opacity':p.status==='done'?.7:.88,stroke:chosen?'#ffffff':'#142d2c','stroke-width':chosen?6:2.5}));for(let h of p.part.holes)g.append(svgEl('polygon',{points:poly(transformPts(h.points,p)),fill:'#17212a',stroke:'#e3e9ec','stroke-width':1}));let d=dims(p),label=camLabel(p,d),txt=svgEl('text',{x:label[0],y:label[1],'text-anchor':'middle','dominant-baseline':'central','font-size':Math.max(12,Math.min(26,d.w/5,d.h/3)),fill:'#101820','font-weight':'700','pointer-events':'none'});txt.textContent=String(i+1);g.append(txt);let toggle=()=>{selected.has(p.id)?selected.delete(p.id):selected.add(p.id);message=selected.size?(selected.size===1?'Peça '+(i+1)+' · '+p.productName+' · '+({pending:'pendente',check:'confirme se soltou',done:'usinada e bloqueada',redo:'retrabalho reservado'}[p.status]):selected.size+' peças selecionadas.'):'Seleção limpa.';render()};g.addEventListener('click',toggle);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}});board.append(g)}let sel=state.pieces.filter(p=>selected.has(p.id));
+const unit=sel.length&&sel.every(p=>p.unit===sel[0].unit)?state.pieces.filter(p=>p.unit===sel[0].unit):[];
+for(const [id,show] of Object.entries({duplicate:sel.length>0&&sel.every(p=>p.status==='pending'),remove:sel.length>0&&sel.every(p=>p.status==='pending'),removeUnit:unit.length>1&&unit.every(p=>p.status==='pending'),markDone:sel.length>0&&sel.every(p=>p.status==='check'),rework:sel.length>0&&sel.every(p=>p.status==='check'),clearSel:!!sel.length,run:state.pieces.some(p=>(p.status==='pending'||p.status==='redo')&&(!sel.length||selected.has(p.id)))}))$(id).hidden=!show;
+$('run').textContent=sel.length?'Simular usinagem da seleção':'Simular usinagem';renderStatus()}
+function chosen(status){return state.pieces.filter(p=>selected.has(p.id)&&p.status===status)}
+$('duplicate').onclick=()=>{let batch=chosen('pending').map(p=>newInstance(p.part,{id:p.productId,name:p.productName,demo:p.demo}));if(batch.length&&appendBatch(batch))say(batch.length+' componente(s) duplicado(s).')};
+function removeFromSheet(batch){let ids=new Set(batch.map(p=>p.id));state.pieces=state.pieces.filter(p=>!ids.has(p.id)||p.status!=='pending');selected.clear();save();render();say(ids.size+' componente(s) removido(s). O catálogo não mudou.')}
+$('remove').onclick=()=>removeFromSheet(chosen('pending'));
+$('removeUnit').onclick=()=>{let sel=chosen('pending');if(!sel.length||!sel.every(p=>p.unit===sel[0].unit))return;let batch=state.pieces.filter(p=>p.unit===sel[0].unit);if(batch.every(p=>p.status==='pending')&&confirm('Remover esta unidade inteira da chapa?'))removeFromSheet(batch)};
+$('clearSel').onclick=()=>{selected.clear();render();say('Seleção limpa.')};
+$('run').onclick=()=>{let batch=state.pieces.filter(p=>(p.status==='pending'||p.status==='redo')&&(!selected.size||selected.has(p.id)));if(!batch.length)return;if(!confirm('Simular usinagem de '+batch.length+' peça(s)? Nada será enviado à CNC.'))return;for(let p of batch)p.status='check';selected.clear();save();render();say('Simulação registrada. Toque nas peças para confirmar se soltaram ou marcar retrabalho.')};
+$('markDone').onclick=()=>{let batch=chosen('check');if(!batch.length||!confirm('Confirmar que '+batch.length+' peça(s) se soltaram? Essas áreas ficarão bloqueadas até trocar de chapa.'))return;for(let p of batch)p.status='done';selected.clear();save();render();say(batch.length+' peça(s) concluída(s). Área bloqueada nesta chapa.')};
+$('rework').onclick=()=>{let batch=chosen('check');if(!batch.length)return;for(let p of batch)p.status='redo';selected=new Set(batch.map(p=>p.id));save();render();say(batch.length+' peça(s) em retrabalho, na mesma posição e rotação.')};
+function startSheet(compact=false){
+ if(compact&&state.recipe.tool>4.5){say('A opção de 5 mm exige fresa de até 4,5 mm. Confira a receita.');return}
+ if(state.pieces.length&&!confirm('Iniciar nova chapa'+(compact?' com 5 mm de margem e de espaçamento':'')+'? O estado da chapa atual será substituído. Salve um backup antes, se precisar.'))return;
+ if(compact)state.recipe={...state.recipe,margin:5,gap:5};
+ state.pieces=[];state.sheet=uid();selected.clear();save();render();say(compact?'Nova chapa: 5 mm livres nas bordas e 5 mm entre desenhos.':'Nova chapa iniciada.');
+}
+$('newSheet').onclick=()=>startSheet();
+$('newSheet5').onclick=()=>startSheet(true);
+const fields=[['width','Largura na tela (mm)',1],['height','Altura na tela (mm)',1],['margin','Margem livre da borda (mm)',5],['gap','Distância entre desenhos (mm)',5],['tool','Fresa (mm)',.01],['thickness','Espessura MDF (mm)',.1],['depth','Profundidade de corte (mm)',.1],['passes','Número de passadas',1],['feed','Avanço (mm/s)',.01],['plunge','Descida (mm/s)',.01],['drill','Profundidade furação (mm)',0],['drillFeed','Descida da furação (mm/s)',.01],['safeZ','Z seguro (mm)',.1],['ramp','Comprimento rampa (mm)',0],['tolerance','Tolerância furo 3 mm (mm)',0]];
+$('settings').onclick=()=>{let root=$('recipeFields');root.replaceChildren();for(let [k,label,min] of fields){let l=document.createElement('label');l.textContent=label;let inp=document.createElement('input');inp.type='number';inp.name=k;inp.min=min;inp.step=k==='passes'?1:'any';inp.required=true;inp.value=state.recipe[k];if(state.pieces.length&&['width','height','margin','gap','tool','thickness'].includes(k))inp.disabled=true;l.append(inp);root.append(l)}$('recipeDialog').showModal()};
+$('recipeForm').onsubmit=e=>{e.preventDefault();let r={...state.recipe};for(let [k] of fields){let inp=e.target.elements[k];if(!inp.disabled)r[k]=Number(inp.value)}if(Object.values(r).some(v=>!Number.isFinite(v))||r.margin<5||r.gap<5||r.width<=2*(r.margin+r.tool)||r.height<=2*(r.margin+r.tool)||r.passes<1||!Number.isInteger(r.passes)){alert('Confira as dimensões e as passadas.');return}state.recipe=r;save();$('recipeDialog').close();render();say('Receita salva: '+r.passes+' passadas de '+(r.depth/r.passes).toFixed(3)+' mm (planejamento).')};
+for(let b of document.querySelectorAll('[data-close]'))b.onclick=()=>$(b.dataset.close).close();
+function approximateCircleDiameter(pts){
+if(pts.length<8)return undefined;
+let [a,b,c]=[pts[0],pts[Math.floor(pts.length/3)],pts[Math.floor(2*pts.length/3)]];
+let [x,y]=a,[u,v]=[b[0]-x,b[1]-y],[w,z]=[c[0]-x,c[1]-y],d=2*(u*z-v*w);
+if(Math.abs(d)<1e-9)return undefined;
+let f=u*u+v*v,g=w*w+z*z,ox=(f*z-g*v)/d,oy=(u*g-w*f)/d,r=Math.hypot(ox,oy),angles=[];
+for(let [px,py] of pts){let dx=px-x-ox,dy=py-y-oy;if(Math.abs(Math.hypot(dx,dy)-r)>Math.min(.05,r*.03))return undefined;angles.push(Math.atan2(dy,dx))}
+angles.sort((p,q)=>p-q);angles.push(angles[0]+2*Math.PI);
+return angles.some((x,i)=>i&&x-angles[i-1]>Math.PI/3)?undefined:2*r
+}
+function parseDXF(text){if(text.length>4000000)throw Error('DXF acima de 4 MB.');let lines=text.replace(/^\uFEFF/,'').split(/\r?\n/),pairs=[];for(let i=0;i+1<lines.length;i+=2){let code=Number(lines[i].trim());if(!Number.isInteger(code))throw Error('DXF ASCII inválido.');pairs.push([code,lines[i+1].trim()])}let units=0;for(let i=0;i<pairs.length-1;i++)if(pairs[i][0]===9&&pairs[i][1]==='$INSUNITS')units=Number(pairs[i+1][1]);if(units!==0&&units!==4)throw Error('Exporte o DXF em milímetros.');let entities=[],inSection=false;for(let i=0;i<pairs.length;i++){let [c,v]=pairs[i];if(c===0&&v==='SECTION'&&pairs[i+1]?.[1]==='ENTITIES'){inSection=true;i++;continue}if(c===0&&v==='ENDSEC')inSection=false;if(inSection&&c===0){let data=[];while(i+1<pairs.length&&pairs[i+1][0]!==0)data.push(pairs[++i]);entities.push({type:v,data})}}if(!entities.length)throw Error('Nenhuma entidade DXF encontrada.');let loops=[],chains=[];const get=(e,k,d=NaN)=>Number(e.data.find(x=>x[0]===k)?.[1]??d),pt=(e,x,y)=>[get(e,x),get(e,y)];const near=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<.05;
+function arc(x,y,r,a,sweep){if(!(r>0)||!Number.isFinite(a+sweep))throw Error('Arco inválido.');let n=Math.min(720,Math.max(4,Math.ceil(Math.abs(sweep)*Math.sqrt(r/0.2))));return Array.from({length:n+1},(_,i)=>[x+r*Math.cos(a+sweep*i/n),y+r*Math.sin(a+sweep*i/n)])}
+function exactArc(x,y,r,a,sweep){
+ const points=arc(x,y,r,a,sweep),steps=points.length-1,angle=[...Array(steps+1)].map((_,i)=>i/steps);
+ for(let i=-16;i<=16;i++){const t=(i*Math.PI/2-a)/sweep;if(t>1e-8&&t<1-1e-8&&!angle.some(q=>Math.abs(q-t)<1e-9))angle.push(t)}
+ angle.sort((a,b)=>a-b);
+ const pts=angle.map(t=>[x+r*Math.cos(a+sweep*t),y+r*Math.sin(a+sweep*t)]);
+ pts.legs=[{a:pts[0],b:pts.at(-1),center:[x,y],sweep}];return pts
+}
+function vertices(v,closed){
+ let pts=[],legs=[],n=closed?v.length:v.length-1;
+ for(let i=0;i<v.length;i++){
+  const a=v[i],b=v[(i+1)%v.length],P=[a.x,a.y],Q=[b.x,b.y];pts.push(P);
+  if(i>=n)continue;
+  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+  if(len<1e-8)continue;
+  if(Math.abs(a.b)<1e-9)legs.push({a:P,b:Q});
+  else {const d=(1-a.b*a.b)/(4*a.b),x=(a.x+b.x)/2-dy*d,y=(a.y+b.y)/2+dx*d,sw=4*Math.atan(a.b);
+   pts.push(...exactArc(x,y,Math.hypot(a.x-x,a.y-y),Math.atan2(a.y-y,a.x-x),sw).slice(1,-1));
+   legs.push({a:P,b:Q,center:[x,y],sweep:sw});
+  }
+ }
+ pts.legs=legs;return pts
+}
+function add(pts,closed,diameter){
+ if(pts.some(p=>!p.every(Number.isFinite)))throw Error('Coordenadas inválidas.');
+ let legs=pts.legs||pts.slice(1).map((b,i)=>({a:pts[i],b}));
+ if(pts.length>2&&near(pts[0],pts.at(-1))){pts.pop();closed=true}
+ if(closed){if(pts.length<3)throw Error('Contorno degenerado.');loops.push({points:pts,diameter,legs})}
+ else if(pts.length>=2)chains.push({pts,legs})
+}
+function circleExact(x,y,r){
+ let a=exactArc(x,y,r,0,Math.PI),b=exactArc(x,y,r,Math.PI,Math.PI),p=a.slice(0,-1).concat(b.slice(0,-1));p.legs=a.legs.concat(b.legs);return p
+}
+for(let i=0;i<entities.length;i++){let e=entities[i];if(['TEXT','MTEXT','DIMENSION','POINT'].includes(e.type))continue;if(e.type==='LINE')add([pt(e,10,20),pt(e,11,21)],false);else if(e.type==='CIRCLE'){let [x,y]=pt(e,10,20),r=get(e,40);if(!(r>0))throw Error('Círculo inválido.');add(circleExact(x,y,r),true,2*r)}else if(e.type==='ARC'){let [x,y]=pt(e,10,20),a=get(e,50)*Math.PI/180,b=get(e,51)*Math.PI/180;add(exactArc(x,y,get(e,40),a,((b-a)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)),false)}else if(e.type==='LWPOLYLINE'){let v=[];for(let [c,s] of e.data){if(c===10)v.push({x:Number(s),y:NaN,b:0});if(c===20&&v.length)v.at(-1).y=Number(s);if(c===42&&v.length)v.at(-1).b=Number(s)}let closed=!!(get(e,70,0)&1);add(vertices(v,closed),closed)}else if(e.type==='POLYLINE'){let flags=get(e,70,0);if(flags&~129)throw Error('Somente POLYLINE 2D é aceita.');let v=[];while(entities[i+1]?.type==='VERTEX'){let q=entities[++i];v.push({x:get(q,10),y:get(q,20),b:get(q,42,0)})}if(entities[i+1]?.type==='SEQEND')i++;add(vertices(v,!!(flags&1)),!!(flags&1))}else throw Error('Entidade não suportada: '+e.type+'. Exporte como linhas, arcos ou polilinhas 2D.')}
+while(chains.length){
+ let {pts,legs}=chains.shift();while(!near(pts[0],pts.at(-1))){
+  const i=chains.findIndex(b=>near(pts.at(-1),b.pts[0])||near(pts.at(-1),b.pts.at(-1)));
+  if(i===-1)throw Error('Há vetores abertos. Feche os contornos no Aspire.');
+  let b=chains.splice(i,1)[0];
+  if(!near(pts.at(-1),b.pts[0])){b.pts.reverse();b.legs.reverse();b.legs=b.legs.map(l=>({...l,a:l.b,b:l.a,sweep:l.center?-l.sweep:undefined}))}
+  pts.push(...b.pts.slice(1));legs.push(...b.legs)
+ }
+ pts.legs=legs;add(pts,true)
+}if(!loops.length)throw Error('Não há contornos fechados.');if(loops.length>1500)throw Error('DXF muito complexo para este protótipo.');const area=p=>Math.abs(p.reduce((s,a,i)=>{let b=p[(i+1)%p.length];return s+a[0]*b[1]-b[0]*a[1]},0))/2;const inside=(p,poly)=>{let yes=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){let [x,y]=poly[i],[u,v]=poly[j];if((y>p[1])!==(v>p[1])&&p[0]<(u-x)*(p[1]-y)/(v-y)+x)yes=!yes}return yes};loops.forEach(l=>l.area=area(l.points));if(loops.some(l=>l.area<.001))throw Error('Contorno sem área.');loops.sort((a,b)=>b.area-a.area);for(let i=0;i<loops.length;i++){let l=loops[i];l.parent=-1;for(let j=i-1;j>=0;j--)if(loops[j].area>l.area&&l.points.every(p=>inside(p,loops[j].points))){l.parent=j;break}l.level=l.parent<0?0:loops[l.parent].level+1}let parts=[];for(let i=0;i<loops.length;i++){let l=loops[i];if(l.level%2===0){const flip=([x,y])=>[x,-y],outer=l.points.map(flip),bb=bounds(outer),norm=([x,y])=>[x-bb.minX,-y-bb.minY];
+ let part=mkPart('Componente '+(parts.length+1),outer,loops.filter(h=>h.parent===i).map(h=>({points:h.points.map(flip),diameter:h.diameter??approximateCircleDiameter(h.points)})));
+ part.legs=l.legs.map(s=>({a:norm(s.a),b:norm(s.b),...(s.center?{center:norm(s.center),sweep:-s.sweep}:{})}));parts.push(part)
+}}if(parts.length>100)throw Error('Limite: 100 componentes por produto.');return {parts,unitless:units===0}}
+function openProduct(p){editing=p?.id??null;oldSync=p?.sync?clone(p.sync):null;imported=p?clone(p.parts):null;photo=p?.photo??null;$('productTitle').textContent=p?'Editar produto':'Cadastrar produto';$('pname').value=p?.name??'';$('dxfFile').value='';$('photoFile').value='';$('productError').textContent='';$('deleteProduct').hidden=!p;showProductPreview();$('productDialog').showModal()}
+function showProductPreview(){let root=$('productPreview');root.replaceChildren();if(imported){root.append(renderThumb(imported));let t=document.createElement('p');t.textContent=imported.length+' componente(s) • '+imported.map(p=>p.w.toFixed(1)+' × '+p.h.toFixed(1)+' mm').join(' / ');root.append(t)}}
+$('newProduct').onclick=()=>openProduct(null);
+$('dxfFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let r=parseDXF(await f.text());if(r.unitless&&!confirm('DXF sem unidade declarada. Confirmar que as coordenadas estão em milímetros?'))throw Error('Importação cancelada.');imported=r.parts;if(!$('pname').value)$('pname').value=f.name.replace(/\.dxf$/i,'');$('productError').textContent='';showProductPreview()}catch(err){imported=null;$('productError').textContent=err.message;showProductPreview()}};
+$('photoFile').onchange=e=>{let f=e.target.files[0];if(!f)return;if(f.size>800000){$('productError').textContent='Foto acima de 800 kB. Reduza o tamanho.';return}let reader=new FileReader();reader.onload=()=>{photo=reader.result;$('productError').textContent=''};reader.readAsDataURL(f)};
+$('productForm').onsubmit=e=>{e.preventDefault();if(!imported){$('productError').textContent='Importe um DXF válido.';return}let old=cloudProductsVisible().find(p=>p.id===editing),p={id:editing||uid(),name:$('pname').value.trim(),parts:clone(imported),photo,demo:!!old?.demo&&!$('dxfFile').files.length};if(!p.name)return;if(oldSync){p.sync={...oldSync,dirty:true};if(oldSync.conflict){p.sync={owner:oldSync.owner,id:'local-'+uid(),revision:0,dirty:true};p.name=p.name.slice(0,86)+' (cópia local)'}}const idx=state.products.findIndex(x=>x.id===p.id);if(idx>=0)state.products[idx]=p;else state.products.push(p);save();drawCatalog();$('productDialog').close();say('Produto salvo neste navegador: '+p.name);cloudAfterSave(p)};
+$('deleteProduct').onclick=async()=>{
+ const p=cloudProductsVisible().find(x=>x.id===editing),button=$('deleteProduct');if(!p||button.disabled)return;
+ const remote=!!p.sync?.revision;
+ if(remote&&auth?.user.id!==p.sync.owner){$('productError').textContent='Entre na conta do catálogo para excluir este produto.';return}
+ if(!confirm(remote?'Excluir do catálogo em todos os aparelhos? As peças da chapa não serão alteradas.':'Excluir da biblioteca deste aparelho? As peças da chapa não serão alteradas.'))return;
+ button.disabled=true;$('productError').textContent='';
+ try{if(remote)await archiveCloudProduct(p);
+ state.products=state.products.filter(x=>x.id!==p.id);save();drawCatalog();if(editing===p.id)$('productDialog').close();say('Produto excluído do catálogo. A chapa não foi alterada.');
+ }catch(e){$('productError').textContent=e.message}finally{button.disabled=false}
+};
+$('preview').onclick=()=>{let active=state.pieces.filter(p=>(p.status==='pending'||p.status==='redo')&&(!selected.size||selected.has(p.id))), waiting=state.pieces.filter(p=>p.status==='check').length,root=$('previewText');root.replaceChildren();let summary=document.createElement('p');summary.textContent=active.length+' peça(s) pendentes ou para retrabalho; '+state.pieces.filter(p=>p.status==='done').length+' já usinada(s) e '+waiting+' em conferência, fora da ordem.';root.append(summary);if(selected.size){let note=document.createElement('p');note.textContent='Prévia apenas da seleção.';root.append(note)}let r=state.recipe;let recipe=document.createElement('p');recipe.textContent=`Receita: fresa ${r.tool} mm • ${r.passes} passadas de ${(r.depth/r.passes).toFixed(3)} mm • avanço ${r.feed} mm/s.`;root.append(recipe);for(let p of active){let t=document.createElement('p');t.textContent=`${p.status==='redo'?'RETRABALHO':'NOVA'} • ${p.productName} / ${p.part.name} • X ${p.x.toFixed(2)}, Y ${p.y.toFixed(2)} • ${p.rot}° • ${p.part.holes.filter(h=>camDrillMarker(h,r)).length} marcador(es) de furação`;root.append(t)}$('previewDialog').showModal()};
+$('backup').onclick=()=>{let url=URL.createObjectURL(new Blob([JSON.stringify({...state,products:state.products.filter(p=>!p.cloudOwner),schema:6},null,2)],{type:'application/json'}));let a=document.createElement('a');a.href=url;a.download='rocha-cnc-v06-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);say('Backup solicitado ao navegador.')};
+$('restore').onclick=()=>$('restoreFile').click();$('restoreFile').onchange=async e=>{try{let s=JSON.parse(await e.target.files[0].text());if(s.schema!==6||!s.recipe||!Array.isArray(s.products)||!Array.isArray(s.pieces)||!s.sheet||Object.keys(defaults).some(k=>!Number.isFinite(s.recipe[k]))||s.products.some(p=>!Array.isArray(p.parts)||!p.parts.length)||s.recipe.margin<5||s.recipe.gap<5||s.pieces.some(p=>!p.part||typeof p.unit!=='string'||!['pending','check','done','redo'].includes(p.status)))throw Error('Backup inválido ou de outra versão. Use um backup exportado pela v0.6.');if(!confirm('Substituir a biblioteca e chapa atuais pelo backup?'))return;state=s;selected.clear();save();drawCatalog();render();say('Backup restaurado. Confira posição física antes de continuar.')}catch(err){say('Falha ao restaurar: '+err.message)}finally{e.target.value=''}};
+// Corrige a orientação Y para mostrar coordenadas cartesianas com origem embaixo.
+// A prévia usa origem superior esquerda por enquanto; não é coordenada de máquina.
+
+
+
+const CLOUD_URL='https://etwytmohjfxscivljsph.supabase.co';
+const CLOUD_KEY='sb_publishable_7TCpjm72A96iNt9Je61t5w_S7YJW50n';
+function cleanCloudProduct(raw){
+ if(!raw||typeof raw.name!=='string'||!Array.isArray(raw.parts)||!raw.parts.length||raw.parts.length>100)throw Error('O catálogo contém um produto inválido.');
+ const xy=a=>{if(!Array.isArray(a)||a.length!==2||!a.every(n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=1000000))throw Error('Ponto inválido no desenho.');return a};
+ const points=(pts,n)=>{if(!Array.isArray(pts)||pts.length<n||pts.length>4000)throw Error('Contorno inválido no catálogo.');return pts.map(xy)};
+ const parts=raw.parts.map(p=>{
+  if(!p||!Number.isFinite(p.w)||!Number.isFinite(p.h)||p.w<=0||p.h<=0||p.w>1000000||p.h>1000000)throw Error('Dimensões inválidas no catálogo.');
+  const holes=(p.holes??[]);if(!Array.isArray(holes)||holes.length>2500)throw Error('Furação inválida no catálogo.');
+  const q={name:typeof p.name==='string'?p.name.slice(0,100):'Componente',w:p.w,h:p.h,outline:points(p.outline,3),holes:holes.map(x=>({points:points(x.points,3),...(Number.isFinite(x.diameter)?{diameter:x.diameter}:{})}))};
+  if(p.legs!==undefined){if(!Array.isArray(p.legs)||!p.legs.length||p.legs.length>4000)throw Error('Segmentos inválidos no catálogo.');
+   q.legs=p.legs.map(l=>{const y={a:xy(l.a),b:xy(l.b)};if(l.center!==undefined){if(!Number.isFinite(l.sweep)||Math.abs(l.sweep)>Math.PI*2)throw Error('Arco inválido no catálogo.');y.center=xy(l.center);y.sweep=l.sweep}return y})}
+  return q;
+ });
+ const name=raw.name.trim().slice(0,100);if(!name)throw Error('Produto sem nome.');
+ const photo=typeof raw.photo==='string'&&raw.photo.length<1200000&&/^data:image\/(?:jpeg|png|gif|webp|avif);base64,[a-z0-9+/=]+$/i.test(raw.photo)?raw.photo:null;
+ const v={name,parts,photo};if(new TextEncoder().encode(JSON.stringify(v)).length>1400000)throw Error('Produto excede o limite do catálogo online.');return v;
+}
+const catalogJSON=p=>JSON.stringify(cleanCloudProduct(p));
+
+const SK='rocha-cnc-v06-session', RK='rocha-cnc-remember-v1';
+let remembered=false;
+function readAuth(area,key){try{const x=JSON.parse(area.getItem(key)||'null');return x?.access_token&&x?.refresh_token&&x?.user?.id&&Number.isFinite(x.exp)?x:null}catch{return null}}
+function writeRemember(){try{localStorage.setItem(RK,JSON.stringify(auth));remembered=true;return true}catch{return false}}
+function clearRemember(owner){try{if(readAuth(localStorage,RK)?.user.id===owner)localStorage.removeItem(RK)}catch{}}
+function storeTab(){try{sessionStorage.setItem(SK,JSON.stringify(auth))}catch{}}
+let auth=null,cloudRows=[],oldSync=null,busy=false,again=false,problem='',live=false,refresh,invalidLocal=0;
+const msg=x=>$('cloudFeedback').textContent=x;
+const activeCloud=()=>cloudRows.filter(p=>!p.archived);
+function archivedProduct(p,owner){if(!owner||p.demo)return false;
+ if(p.sync?.id)return p.sync.owner===owner&&cloudRows.some(q=>q.archived&&q.sync.id===p.sync.id);
+ try{const hash=catalogJSON(p);return cloudRows.some(q=>q.archived&&catalogJSON(q)===hash)&&!activeCloud().some(q=>catalogJSON(q)===hash)}catch{return false}
+}
+function cloudProductsVisible(){
+ const owner=auth?.user.id,local=state.products.filter(p=>(!owner||!p.sync?.owner||p.sync.owner===owner)&&!archivedProduct(p,owner));
+ const keys=new Set(local.filter(p=>p.sync?.owner===owner).map(p=>p.sync?.id)),seen=new Set();
+ for(const p of local)if(!p.demo)try{seen.add(catalogJSON(p))}catch{}
+ return local.concat(activeCloud().filter(p=>!keys.has(p.sync.id)&&!seen.has(catalogJSON(p))));
+}
+function ui(){
+ const status=auth?(problem||(busy?'Sincronizando…':live?'Catálogo sincronizado em tempo real':'Conectado · atualização automática')):'Entre para ativar a sincronização automática';
+ const t=auth?status+' · '+activeCloud().length+' na nuvem':status;
+ $('cloudBadge').textContent=t;$('cloudMode').textContent=t;$('cloudAuthForm').hidden=!!auth;$('cloudOnline').hidden=!auth;$('cloudRemember').hidden=!auth||remembered;drawCatalog()
+}
+const api='/rest/v1/rocha_catalog_live',cloudFields='product_id,revision,payload,archived_at';
+async function req(path,method='GET',body,token,prefer){
+ const headers={apikey:CLOUD_KEY};if(body!==undefined)headers['Content-Type']='application/json';if(token)headers.Authorization='Bearer '+token;if(prefer)headers.Prefer=prefer;
+ const r=await fetch(CLOUD_URL+path,{method,headers,...(body!==undefined?{body:JSON.stringify(body)}:{})});const v=await r.json().catch(()=>null);
+ if(!r.ok){const e=Error(v?.msg??v?.message??v?.error_description??('HTTP '+r.status));e.status=r.status;throw e}return v
+}
+function login(s){
+ if(!s?.access_token||!s?.refresh_token||!s?.user?.id)throw Error('Confirme o e-mail e entre novamente.');
+ auth={...s,exp:Date.now()+(s.expires_in??3600)*1000};storeTab();if(remembered&&!writeRemember())remembered=false;
+}
+function logout(){const owner=auth?.user.id;auth=null;remembered=false;cloudRows=[];endSocket();clearRemember(owner);try{sessionStorage.removeItem(SK)}catch{}}
+async function token(){
+ if(!auth)throw Error('Entre para sincronizar.');
+ if(auth.exp<Date.now()+90000){
+  if(!refresh){const prior=auth,keep=remembered;const renew=async()=>{
+   if(auth!==prior)return;
+   if(keep){const saved=readAuth(localStorage,RK);if(saved?.user.id!==prior.user.id){logout();throw Error('Entre para sincronizar.')}if(saved.exp>Date.now()+90000){auth=saved;storeTab();return}}
+   const s=await req('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:prior.refresh_token});
+   if(auth===prior&&(!keep||readAuth(localStorage,RK)?.user.id===prior.user.id)){login(s);if(live)frame('access_token',{access_token:auth.access_token})}
+  };
+  refresh=(keep&&navigator.locks?.request?navigator.locks.request(RK,renew):renew()).catch(e=>{
+   if(auth===prior&&[400,401,403].includes(e.status)){const saved=keep?readAuth(localStorage,RK):null;if(saved?.user.id===prior.user.id&&saved.exp>Date.now()+90000&&saved.refresh_token!==prior.refresh_token){auth=saved;storeTab();return}logout()}throw e
+  }).finally(()=>{refresh=null})}
+  await refresh
+ }
+ if(!auth)throw Error('Entre para sincronizar.');return auth.access_token
+}
+function row(x,owner){
+ if(!/^[A-Za-z0-9_-]{1,128}$/.test(x?.product_id??'')||!Number.isInteger(x.revision)||x.revision<1)throw Error('Registro inválido no catálogo.');
+ return {...cleanCloudProduct(x.payload),id:'cloud-'+x.product_id,cloudOwner:owner,demo:false,archived:!!x.archived_at,sync:{id:x.product_id,revision:x.revision,owner,dirty:false}}
+}
+async function pull(t,owner){
+ let a=[];for(let off=0;off<1000;off+=100){const b=await req(api+'?select='+cloudFields+'&order=product_id.asc&limit=100&offset='+off,'GET',undefined,t);
+  if(!Array.isArray(b))throw Error('Catálogo não disponível.');
+  a.push(...b.map(x=>row(x,owner)));if(b.length<100){if(auth?.user.id===owner)cloudRows=a;return}}
+ throw Error('Catálogo acima do limite; os arquivos locais foram mantidos.')
+}
+function reconcile(owner){
+ const visible=activeCloud(),byId=new Map(visible.map(p=>[p.sync.id,p])),byHash=new Map(visible.map(p=>[catalogJSON(p),p]));
+ state.products=state.products.filter(p=>!archivedProduct(p,owner)||p.sync?.dirty);
+ for(let i=0;i<state.products.length;i++){
+  const p=state.products[i];if(p.demo||p.sync?.owner&&p.sync.owner!==owner)continue;
+  let hash;
+  try{hash=catalogJSON(p)}catch{invalidLocal++;continue}
+  if(!p.sync){const same=byHash.get(hash);p.sync=same?{...same.sync}:{id:'local-'+uid(),owner,revision:0,dirty:true}}
+  else if(!p.sync.dirty){const q=byId.get(p.sync.id);if(q&&q.sync.revision>p.sync.revision)state.products[i]={...cleanCloudProduct(q),id:p.id,demo:false,sync:{...q.sync}}}
+ }save()
+}
+async function archiveCloudProduct(p){
+ const owner=p.sync.owner,t=await token();if(auth?.user.id!==owner)throw Error('Entre na conta do catálogo novamente.');
+ const path=api+'?select='+cloudFields+'&product_id=eq.'+encodeURIComponent(p.sync.id);
+ const out=await req(path+'&archived_at=is.null&revision=eq.'+p.sync.revision,'PATCH',{archived_at:new Date().toISOString()},t,'return=representation');
+ if(auth?.user.id!==owner)throw Error('A conta mudou. Reabra o catálogo para conferir.');
+ if(!out?.[0]?.archived_at){await sync();throw Error('O produto mudou em outro aparelho. Abra o produto de novo para conferir.')}
+ const item=row(out[0],owner);cloudRows=cloudRows.filter(q=>q.sync.id!==item.sync.id).concat(item);
+ state.products=state.products.filter(q=>q.id===p.id||!archivedProduct(q,owner)||q.sync?.dirty);
+ ui();sync();
+}
+async function push(p,t,owner){
+ const m={...p.sync},data=cleanCloudProduct(p),path=api+'?select='+cloudFields,filter='&product_id=eq.'+encodeURIComponent(m.id);
+ let out=await (m.revision?req(path+filter+'&revision=eq.'+m.revision,'PATCH',{payload:data},t,'return=representation'):req(path+'&on_conflict=owner_id,product_id','POST',{product_id:m.id,payload:data},t,'resolution=ignore-duplicates,return=representation,missing=default'));
+ if(auth?.user.id!==owner)return false;
+ if(!out?.length)out=await req(path+filter,'GET',undefined,t);
+ if(auth?.user.id!==owner)return false;
+ const cur=state.products.find(x=>x.id===p.id&&x.sync?.id===m.id);if(!cur)return false;
+ if(!out?.[0]||catalogJSON(out[0].payload)!==catalogJSON(data)){cur.sync.conflict=true;save();return false}
+ cur.sync={...row(out[0],owner).sync,dirty:catalogJSON(cur)!==catalogJSON(data)};if(cur.sync.dirty)again=true;save();return true
+}
+async function sync(){
+ if(!auth||navigator.onLine===false)return;if(busy){again=true;return}
+ busy=true;problem='';ui();
+ try{do{
+  again=false;const o=auth?.user.id;if(!o)break;const t=await token();await pull(t,o);if(auth?.user.id!==o)break;invalidLocal=0;reconcile(o);
+  let wrote=false;
+  for(const p of state.products.filter(x=>!x.demo&&x.sync?.owner===o&&x.sync.dirty&&!x.sync.conflict&&!archivedProduct(x,o))){
+   try{wrote=(await push(p,t,o))||wrote}catch(e){if(!e.status||[401,403].includes(e.status)||e.status>=500)throw e;problem='Produto salvo localmente; não enviado';msg(e.message)}
+   if(auth?.user.id!==o)break;
+  }
+  if(auth?.user.id===o&&wrote)await pull(t,o);
+  if(state.products.some(x=>x.sync?.owner===o&&x.sync.conflict)){problem='Edição concorrente; rascunho preservado';msg('Abra Editar rascunho e salve para guardar uma cópia, sem apagar a edição do outro aparelho.')}
+  else if(invalidLocal){problem=invalidLocal+' produto(s) incompatível(is), mantido(s) neste navegador';msg(problem+'. Os outros produtos sincronizam normalmente.')}else if(!problem)msg(activeCloud().length+' produto(s) na nuvem. A chapa não foi alterada.');
+ }while(again&&auth)}catch(e){problem=e.message;msg(e.message+' Os dados locais ficaram intactos.')}
+ finally{busy=false;ui()}
+}
+function cloudAfterSave(){if(auth)sync();else msg('Salvo neste navegador. Entre para sincronizar.')}
+
+let ws,beat,retry,delay,joining=false,ref=0,join='',pendingBeat=null;
+function endSocket(){clearInterval(beat);clearTimeout(retry);retry=null;live=false;pendingBeat=null;const c=ws;ws=null;if(c)try{c.close()}catch{}}
+function frame(event,payload,topic='realtime:rocha_'+auth?.user.id,id=String(++ref)){
+ if(ws?.readyState===1)ws.send(JSON.stringify({topic,event,payload,ref:id,join_ref:event==='heartbeat'?null:join}))
+}
+function later(){if(auth&&!retry)retry=setTimeout(()=>{retry=null;connect()},8000)}
+async function connect(){
+ if(!auth||ws||joining||navigator.onLine===false||typeof WebSocket!=='function')return;
+ joining=true;
+ try{
+  const t=await token(),o=auth?.user.id;if(!o)return;
+  const c=new WebSocket(CLOUD_URL.replace('https:','wss:')+'/realtime/v1/websocket?apikey='+encodeURIComponent(CLOUD_KEY)+'&vsn=1.0.0');ws=c;
+  const fail=()=>{if(ws===c){endSocket();ui();later()}};
+  c.onopen=()=>{if(ws!==c)return;join=String(++ref);
+   frame('phx_join',{config:{broadcast:{ack:false,self:false},presence:{key:'',enabled:false},postgres_changes:[{event:'*',schema:'public',table:'rocha_catalog_live',filter:'owner_id=eq.'+o}]},access_token:t},undefined,join);
+   beat=setInterval(()=>{if(pendingBeat){fail();return}pendingBeat=String(++ref);frame('heartbeat',{},'phoenix',pendingBeat)},25000)
+  };
+  c.onmessage=e=>{
+   if(ws!==c)return;let m;try{m=JSON.parse(e.data)}catch{return}
+   if(m.event==='phx_reply'&&m.topic==='phoenix'&&m.ref===pendingBeat){pendingBeat=null;return}
+   if(m.event==='phx_reply'&&m.ref===join){if(m.payload?.status==='ok'){live=true;ui();sync()}else fail()}
+   if(m.event==='postgres_changes'){clearTimeout(delay);delay=setTimeout(sync,160)}
+   if(m.event==='phx_close'||m.event==='phx_error')fail()
+  };
+  c.onclose=c.onerror=fail;
+ }catch{later()}finally{joining=false}
+}
+function doUI(f){return Promise.resolve().then(f).catch(e=>{msg(e.message);ui()})}
+function merge(list){
+ if(!Array.isArray(list)||list.length>1000)throw Error('Backup sem catálogo reconhecível.');
+ const seen=new Set(),add=[];for(const p of state.products)if(!p.demo)try{seen.add(catalogJSON(p))}catch{}
+ for(const p of list)if(!p.demo){const q=cleanCloudProduct(p),k=JSON.stringify(q);if(!seen.has(k)){add.push({...q,id:uid(),demo:false});seen.add(k)}}
+ if(add.length){const prev=state.products;state.products=prev.concat(add);try{localStorage.setItem(KEY,JSON.stringify(state))}catch{state.products=prev;throw Error('Sem espaço no navegador. O original foi mantido.')}}
+ return add.length
+}
+function oldList(){
+ const raw=(KEY==='rocha-cnc-v05-cloud'?null:localStorage.getItem('rocha-cnc-v05-cloud'))??localStorage.getItem('rocha-cnc-v04-previa-isolada');
+ const rows=raw?JSON.parse(raw).products:[];return rows.filter(p=>!p?.sync?.owner||p.sync.owner===auth?.user.id);
+}
+function seed(){
+ if(!auth)return;
+ if(KEY==='rocha-cnc-v05-cloud'&&state.products.some(p=>!p.demo))return;
+ const stamp='rocha-migracao-20261204-'+KEY+'-'+auth.user.id;
+ try{
+  if(localStorage.getItem(stamp))return;
+  const rows=oldList().filter(p=>{try{cleanCloudProduct(p);return !p.demo}catch{return false}});
+  merge(rows);localStorage.setItem(stamp,'1');
+ }catch(e){msg('O catálogo antigo está intacto. '+e.message)}
+}
+$('cloudOpen').onclick=()=>{$('cloudDialog').showModal();ui();if(auth)sync()};
+let doingAuth=false;
+$('cloudAuthForm').onsubmit=e=>{
+ e.preventDefault();if(doingAuth)return;doingAuth=true;
+ const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value,signup=e.submitter?.id==='cloudSignup',keep=$('cloudKeep').checked;$('cloudPassword').value='';
+ doUI(async()=>{msg('Conectando…');const v=await req(signup?'/auth/v1/signup':'/auth/v1/token?grant_type=password','POST',{email,password});
+ if(signup&&!v?.access_token){msg('Confirme o e-mail e volte para entrar.');return}login(v);const previous=readAuth(localStorage,RK);if(previous&&(!keep||previous.user.id!==auth.user.id))clearRemember(previous.user.id);if(keep)writeRemember();seed();ui();connect();await sync()}).finally(()=>doingAuth=false)
+};
+$('cloudRemember').onclick=()=>{if(auth){const prior=readAuth(localStorage,RK);if(prior&&prior.user.id!==auth.user.id)clearRemember(prior.user.id);const ok=writeRemember();ui();msg(ok?'Este aparelho continuará conectado. Use Sair para desconectar.':'Este navegador não permitiu guardar a conexão.')}};
+$('cloudLogout').onclick=()=>doUI(async()=>{const t=auth?.access_token;logout();problem='';ui();msg('Você saiu. O catálogo local foi mantido.');if(t)await req('/auth/v1/logout?scope=local','POST',undefined,t)});
+$('copyV4').onclick=()=>doUI(async()=>{msg(merge(oldList())+' produto(s) recuperados. A origem continua intacta.');ui();if(auth)await sync()});
+$('catalogImport').onclick=()=>$('catalogFile').click();
+$('catalogFile').onchange=e=>doUI(async()=>{const f=e.target.files[0];if(!f)return;try{if(f.size>10000000)throw Error('Backup acima de 10 MB.');msg(merge(JSON.parse(await f.text()).products)+' produto(s) copiados sem mexer na chapa.');ui();if(auth)await sync()}finally{e.target.value=''}});
+function cloudBoot(){
+ const tab=readAuth(sessionStorage,SK),saved=readAuth(localStorage,RK);
+ auth=tab&&saved?.user.id!==tab.user.id?tab:(saved||tab);
+ remembered=!!saved&&auth===saved;if(remembered)storeTab();
+ window.addEventListener('storage',e=>{if(e.key!==RK||!remembered||!auth)return;
+  const x=readAuth(localStorage,RK);if(x?.user.id!==auth.user.id){logout();problem='';ui();return}
+  if(x.exp>=auth.exp&&x.access_token!==auth.access_token){auth=x;storeTab();if(live)frame('access_token',{access_token:auth.access_token})}
+ });
+ ui();if(auth){seed();connect();sync()}
+ window.addEventListener('online',()=>{connect();sync()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&auth){connect();sync()}});
+ setInterval(()=>{if(auth&&!document.hidden){connect();sync()}},30000)
+}
+const CAM_EPS=1e-7;
+const camDist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const camCross=(a,b)=>a[0]*b[1]-a[1]*b[0];
+const camSub=(a,b)=>[a[0]-b[0],a[1]-b[1]];
+function camOffset(input,radius){
+  if(input.length<3||input.length>1200||input.some(p=>p.length!==2||!p.every(Number.isFinite)))throw Error('Contorno inválido.');
+  let p=input.filter((a,i)=>!i||camDist(a,input[i-1])>CAM_EPS);
+  if(p.length>2&&camDist(p[0],p.at(-1))<CAM_EPS)p.pop();
+  for(let stable=false;!stable&&p.length>3;){
+    stable=true;
+    p=p.filter((b,i,array)=>{
+      let a=array[(i+array.length-1)%array.length],c=array[(i+1)%array.length],u=camSub(b,a),v=camSub(c,b);
+      if(Math.abs(camCross(u,v))<=CAM_EPS&&u[0]*v[0]+u[1]*v[1]>0){stable=false;return false}return true;
+    });
+  }
+  if(p.length<3)throw Error('Contorno degenerado.');
+  let area=p.reduce((sum,a,i)=>sum+camCross(a,p[(i+1)%p.length]),0);
+  if(Math.abs(area)<CAM_EPS)throw Error('Contorno sem área.');
+  if(area<0)p=p.slice().reverse();
+  // Check each edge against every vertex: rejects concave and self-intersecting contours.
+  for(let i=0;i<p.length;i++){
+    let a=p[i],b=p[(i+1)%p.length],d=camSub(b,a);
+    if(camDist(a,b)<CAM_EPS||p.some(v=>camCross(d,camSub(v,a))<-CAM_EPS))throw Error('Contorno côncavo ou cruzado ainda não suportado pelo teste.');
+  }
+  return p.map((b,i)=>{
+    let a=p[(i+p.length-1)%p.length],c=p[(i+1)%p.length],u=camSub(b,a),v=camSub(c,b),m=camDist(a,b),n=camDist(b,c);
+    let nu=[u[1]*radius/m,-u[0]*radius/m],nv=[v[1]*radius/n,-v[0]*radius/n],det=camCross(u,v);
+    if(Math.abs(det)<=CAM_EPS)throw Error('Vértices colineares ou duplicados.');
+    let t=camCross(camSub(nv,nu),v)/det,z=[b[0]+nu[0]+t*u[0],b[1]+nu[1]+t*u[1]];
+    if(!z.every(Number.isFinite)||camDist(b,z)>radius*5)throw Error('Canto muito agudo para validar o corte.');
+    return z;
+  });
+}
+function camCenter(poly){
+  const b=poly[0],u=camSub(poly[Math.floor(poly.length/3)],b),v=camSub(poly[Math.floor(2*poly.length/3)],b),d=2*camCross(u,v);
+  if(Math.abs(d)<CAM_EPS)throw Error('Centro do furo indefinido.');
+  let m=u[0]**2+u[1]**2,n=v[0]**2+v[1]**2;
+  return [b[0]+(m*v[1]-n*u[1])/d,b[1]+(u[0]*n-v[0]*m)/d];
+}
+function camSegmentDistance(p,a,b){
+ const dx=b[0]-a[0],dy=b[1]-a[1],n=dx*dx+dy*dy,t=n?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/n)):0;
+ return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);
+}
+function camInside(p,pts){
+ let inside=false;
+ for(let i=0,j=pts.length-1;i<pts.length;j=i++){
+  const a=pts[i],b=pts[j];
+  if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])inside=!inside;
+ }
+ return inside;
+}
+function camLabel(p,d){
+ const mid=[p.x+d.w/2,p.y+d.h/2], poly=transformPts(p.part.outline,p);
+ if(camInside(mid,poly))return mid;
+ let best=poly[0], score=-1;
+ for(let i=1;i<=9;i++)for(let j=1;j<=9;j++){
+  const q=[p.x+d.w*i/10,p.y+d.h*j/10];
+  if(camInside(q,poly)){let r=Infinity;for(let k=0;k<poly.length;k++)r=Math.min(r,camSegmentDistance(q,poly[k],poly[(k+1)%poly.length]));if(r>score){score=r;best=q}}
+ }
+ return best;
+}
+function camSimple(pts){
+ const n=pts.length;
+ if(n<3||n>1200||pts.some(p=>p.length!==2||!p.every(Number.isFinite)))throw Error('Contorno inválido ou complexo demais para a prévia.');
+ const orient=(a,b,c)=>camCross(camSub(b,a),camSub(c,a));
+ const eps=1e-7;
+ function touch(a,b,c,d){
+  if(Math.max(a[0],b[0])+eps<Math.min(c[0],d[0])||Math.max(c[0],d[0])+eps<Math.min(a[0],b[0])||Math.max(a[1],b[1])+eps<Math.min(c[1],d[1])||Math.max(c[1],d[1])+eps<Math.min(a[1],b[1]))return false;
+  const x=orient(a,b,c),y=orient(a,b,d),z=orient(c,d,a),w=orient(c,d,b);
+  const side=(p,q)=>(p>eps&&q>eps)||(p<-eps&&q<-eps);
+  return !side(x,y)&&!side(z,w);
+ }
+ let area=0;
+ for(let i=0;i<n;i++){
+  const a=pts[i],b=pts[(i+1)%n],u=camSub(b,a),v=camSub(pts[(i+2)%n],b);
+  if(camDist(a,b)<eps||Math.abs(camCross(u,v))<eps&&u[0]*v[0]+u[1]*v[1]<0)throw Error('Contorno tem segmento repetido ou retorno sobre a mesma linha.');
+  area+=camCross(a,b);
+  for(let j=i+2;j<n;j++){
+   if(i===0&&j===n-1)continue;
+   if(touch(a,b,pts[j],pts[(j+1)%n]))throw Error('Contorno cruza ou toca nele mesmo.');
+  }
+ }
+ if(Math.abs(area)<eps)throw Error('Contorno sem área.');
+ return area;
+}
+function camDrillMarker(h,r){return Number.isFinite(h.diameter)&&h.diameter>=2-1e-6&&h.diameter<=3+r.tolerance+1e-9}
+function camCompile(batch,sheet){
+ const r=sheet.recipe;if(!batch.length)throw Error('Selecione uma ou mais peças na chapa antes de gerar a prévia.');
+ if(batch.length>50)throw Error('No máximo 50 peças por prévia de teste.');
+ if(batch.some(p=>!['pending','redo'].includes(p.status)))throw Error('A seleção contém peça usinada ou em conferência. Limpe a seleção e marque só pendentes ou retrabalho.');
+ if(![r.tool,r.passes,r.depth,r.drill,r.safeZ,r.margin,r.feed,r.plunge,r.drillFeed,r.width,r.height,r.tolerance,r.ramp,r.thickness].every(Number.isFinite)||r.tool<=0||r.depth<=0||r.drill<0||r.safeZ<=0||r.feed<=0||r.plunge<=0||r.drillFeed<=0||!Number.isInteger(r.passes)||r.passes<1||r.passes>40||r.tolerance<0||r.margin<5||r.thickness<=0)throw Error('Confira os valores da receita.');
+ if(r.width!==900||r.height!==1300)throw Error('A prévia está configurada para a chapa de 900 × 1300 mm.');
+ if(r.ramp!==0)throw Error('Esta prévia usa descida direta. Configure rampa de 0 mm na receita.');
+ const radius=r.tool/2,M=([x,y])=>[x-r.width,r.height-y+10],d2=camDist,v=x=>Math.abs(x)<.00005?'0.0000':x.toFixed(4),xy=a=>'X'+v(a[0])+' Y'+v(a[1]),lift='G0 Z'+v(r.safeZ);
+ const f=x=>'F'+(x*60).toFixed(1),ff=f(r.feed),pf=f(r.plunge),df=f(r.drillFeed);
+ const insideMargin=o=>o.minX-radius>=r.margin-CAM_EPS&&o.minY-radius>=r.margin-CAM_EPS&&o.maxX+radius<=r.width-r.margin+CAM_EPS&&o.maxY+radius<=r.height-r.margin+CAM_EPS;
+ const shop=sheet.pieces.map(q=>({id:q.id,shape:nestShape(q)}));
+ let lines=['(ROCHA CNC V0.6 - SOMENTE PREVIA GRAFICA; NAO EXECUTAR)', '(NAO PRESSIONAR CYCLE START. ACIONAMENTOS DESABILITADOS.)',
+  '(ZERO XY 10MM ABAIXO DO CANTO INFERIOR DIREITO; ZERO Z NO TOPO)', '(CENTRO DA FRESA SOBRE A LINHA ORIGINAL. SEM SPINDLE.)',
+  'M00','M05','G21 G17 G90 G94 G40 G80','G91.1',lift];
+ let drills=[],cuts=[];
+ for(const [i,p] of batch.entries()){
+  const S=pt=>transformPts([pt],p)[0],outline=p.part.outline.map(S),box=bounds(outline);
+  try {
+   const shape=shop.find(q=>q.id===p.id)?.shape??nestShape(p);
+   if(!nestWithin(shape,r,r.margin+radius))throw Error('A fresa não respeita a margem de borda.');
+   if(shop.some(q=>q.id!==p.id&&nestOverlap(shape,q.shape,r.tool)))throw Error('A área de segurança encosta em outra peça.');
+   const area=camSimple(outline);
+   const raw=p.part.legs??p.part.outline.map((a,i)=>({a,b:p.part.outline[(i+1)%p.part.outline.length]}));
+   if(!raw.length||raw.length>1200||raw.some((s,i)=>d2(s.b,raw[(i+1)%raw.length].a)>.001||d2(s.a,s.b)<1e-6))throw Error('O contorno não fecha com precisão suficiente.');
+   let legs=raw.map(s=>({a:M(S(s.a)),b:M(S(s.b)),...(s.center?{center:M(S(s.center)),sweep:-s.sweep}:{})}));
+   if(area>0)legs=legs.slice().reverse().map(s=>({...s,a:s.b,b:s.a,sweep:s.center?-s.sweep:undefined}));
+   if(legs.some(s=>s.center&&(!Number.isFinite(s.sweep)||Math.abs(d2(s.a,s.center)-d2(s.b,s.center))>.001)))throw Error('Um arco tem raio inconsistente.');
+   let list=[];
+   if(p.status==='pending')for(const hole of p.part.holes){
+    if(!camDrillMarker(hole,r))throw Error('Há um recorte interno fora da faixa de marcadores circulares de 2 a '+(3+r.tolerance).toFixed(2)+' mm. Confira o desenho antes de gerar o .tap.');
+    if(r.drill<=0)throw Error('Informe uma profundidade de furação positiva.');
+    const at=S(camCenter(hole.points));
+    if(!insideMargin(bounds([at])))throw Error('Um furo não respeita a margem.');
+    if(!camInside(at,outline)||outline.some((a,j)=>camSegmentDistance(at,a,outline[(j+1)%outline.length])<radius+.25))throw Error('Um furo fica perto demais do contorno para esta fresa.');
+    list.push({id:p.id,at,xy:M(at),piece:i+1});
+   }
+   list.sort((a,b)=>Math.abs(a.xy[1]-b.xy[1])<.001?b.xy[0]-a.xy[0]:a.xy[1]-b.xy[1]);
+   drills.push(...list);cuts.push({id:p.id,path:outline,legs,redo:p.status==='redo'});
+  }catch(e){throw Error('Peça '+(i+1)+' ('+p.productName+'): '+e.message)}
+ }
+ const drillsByPiece=new Map();
+ for(const d of drills){if(!drillsByPiece.has(d.id))drillsByPiece.set(d.id,[]);drillsByPiece.get(d.id).push(d)}
+ for(const [i,c] of cuts.entries()){
+  lines.push('(PECA '+(i+1)+' - FURAR E CORTAR ANTES DA PROXIMA)');
+  for(const [j,d] of (drillsByPiece.get(c.id)||[]).entries())lines.push('(FURO '+(j+1)+' - PECA '+(i+1)+')','G0 '+xy(d.xy),'G1 Z'+v(-r.drill)+' '+df,lift);
+  lines.push(lift,'G0 '+xy(c.legs[0].a));
+  for(let k=1;k<=r.passes;k++){
+   lines.push('(CORTE SOBRE A LINHA - PECA '+(i+1)+' - PASSADA '+k+'/'+r.passes+')','G1 Z'+v(-r.depth*k/r.passes)+' '+pf);
+   for(const s of c.legs)lines.push(s.center?(s.sweep>0?'G3 ':'G2 ')+xy(s.b)+' I'+v(s.center[0]-s.a[0])+' J'+v(s.center[1]-s.a[1])+' '+ff:'G1 '+xy(s.b)+' '+ff);
+  }
+ }
+ lines.push(lift,'M05','M30');
+ return {lines,cuts,drills}
+}
+let camReport='';
+
+function shopSharp(s,n){
+ const tan=(a,end)=>{
+  if(!a.center)return [a.b[0]-a.a[0],a.b[1]-a.a[1]];
+  const p=end?a.b:a.a,d=a.sweep>0?1:-1;
+  return [-d*(p[1]-a.center[1]),d*(p[0]-a.center[0])];
+ };
+ const a=tan(s,true),b=tan(n,false);
+ return (a[0]*b[0]+a[1]*b[1])/(Math.hypot(...a)*Math.hypot(...b))<Math.cos(Math.PI/18);
+}
+function shopProgram(result,r,unit,air){
+ if(!['s','ms'].includes(unit))throw Error('Confirme a unidade do G04 no perfil do Mach3.');
+ const z='G0 Z'+r.safeZ.toFixed(4);
+ const p=[air?'(ROCHA CNC - TESTE NO AR - SPINDLE LIGA)':'(ROCHA CNC - USINAGEM - SPINDLE LIGA)',
+ '(ZERO XY 10 MM ABAIXO DO CANTO INFERIOR DIREITO; ZERO Z NO TOPO)',
+ '(CENTRO DA FRESA NA LINHA DO DXF; SEM COMPENSACAO)',
+ 'G21 G17 G90 G94 G40 G80','G91.1','G61','M05',z,'S18000 M03','G04 P'+(unit==='ms'?'7000':'7')];
+ let leg=0,part=-1,mode='G61',pass=0;
+ const set=m=>{if(mode!==m){p.push(m);mode=m}};
+ for(const line of result.lines.slice(9,-3)){
+  if(/^\(PECA /.test(line)){part++;pass=0;set('G61')}
+  if(/^\(CORTE SOBRE/.test(line)){leg=0;pass++}
+  if(/^\(CORTE SOBRE/.test(line)||/^\(FURO /.test(line)){
+   if(!air)p.push(line);continue;
+  }
+  if(air&&(/^G1 Z-/.test(line)||pass>1))continue;
+  if(/^G[123] X/.test(line)){
+   const legs=result.cuts[part]?.legs,s=legs?.[leg],n=legs?.[leg+1];
+   if(!s)throw Error('A sequência do contorno não bate com o percurso.');
+   set(!n||shopSharp(s,n)?'G61':'G64');leg++;
+  }
+  p.push(line);
+ }
+ set('G61');p.push(z,'M05','M30');
+ return p;
+}
+function shopButtons(){
+ $('shopAir').disabled=$('shopCut').disabled=!camReport||!$('shopUnit').value;
+}
+function shopDownload(air){
+ const info=$('shopInfo');
+ try{
+  const recipe=state.recipe,result=camCompile(state.pieces.filter(p=>selected.has(p.id)),state);
+  const lines=shopProgram(result,recipe,$('shopUnit').value,air);
+  if(!air&&!confirm('Este arquivo gira a fresa e corta até '+recipe.depth+' mm abaixo do zero Z. Confira o teste no ar, fixação, profundidade, fresa e se a linha do DXF já é o centro do percurso. Gerar a usinagem?'))return;
+  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([lines.join('\r\n')+'\r\n'],{type:'text/plain'}));
+  a.href=url;a.download=air?'Rocha-CNC-TESTE-NO-AR.tap':'Rocha-CNC-USINAGEM.tap';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  info.textContent='Arquivo gerado, não enviado nem executado: '+a.download;
+ }catch(e){info.textContent=e.message}
+}
+$('shopUnit').onchange=shopButtons;
+$('shopAir').onclick=()=>shopDownload(true);
+$('shopCut').onclick=()=>shopDownload(false);
+
+$('export').onclick=()=>{
+  const status=$('camResult'),board=$('camBoard'),out=$('camCode');
+  camReport='';shopButtons();$('shopInfo').textContent='';out.value='';board.replaceChildren();$('camSave').disabled=true;$('camSendMach').disabled=true;$('camSendLAN').disabled=true;
+  $('camDialog').showModal();
+  try{
+    const batch=state.pieces.filter(p=>selected.has(p.id));
+    const result=camCompile(batch,state),r=state.recipe;
+    board.setAttribute('viewBox','0 0 '+r.width+' '+r.height);
+    board.append(svgEl('rect',{x:0,y:0,width:r.width,height:r.height,fill:'#172430'}));
+    for(let p of state.pieces)board.append(svgEl('polygon',{points:poly(transformPts(p.part.outline,p)),fill:'#233746',stroke:'#8ba3b3','stroke-width':2}));
+    for(let c of result.cuts)board.append(svgEl('polygon',{points:poly(c.path),fill:'none',stroke:'#52d5b0','stroke-width':4}));
+    for(let d of result.drills)board.append(svgEl('circle',{cx:d.at[0],cy:d.at[1],r:7,fill:'#ffca70'}));
+    status.textContent=result.drills.length+' furo(s) · '+result.cuts.length+' peça(s) × '+r.passes+' passadas. Ordem: furos e corte de cada peça antes da próxima. Os círculos do DXF marcam centros de furação; fresa de '+r.tool+' mm.'+(r.depth>r.thickness?' Atenção: corte '+(r.depth-r.thickness).toFixed(2)+' mm abaixo do MDF.':'');
+    out.value=result.lines.join('\n');
+    camReport=result.lines.join('\r\n')+'\r\n';shopButtons();
+    $('camSave').disabled=false;$('camSendMach').disabled=false;$('camSendLAN').disabled=false;
+  }catch(e){status.textContent=e.message}
+};
+$('camSave').onclick=()=>{if(!camReport)return;const a=document.createElement('a');let url=URL.createObjectURL(new Blob([camReport],{type:'text/plain;charset=utf-8'}));a.href=url;a.download='Rocha-CNC-LOTE-PREVIA-NAO-EXECUTAR.tap';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+
+$('board').setAttribute('aria-label','Chapa de planejamento, origem visual superior esquerda');save();drawCatalog();render();cloudBoot();
+
+let machBridgeDir=null,machBridgeBusy=false;
+const bridgeMsg=s=>$('machBridgeInfo').textContent=s;
+async function verifyBridge(dir){
+ if(dir.name!=='Rocha CNC - Envio')throw Error('Escolha a pasta Rocha CNC - Envio indicada na janela do conector.');
+ let mark;
+ try{mark=await (await dir.getFileHandle('ROCHA-CONECTOR-ABERTO.txt')).getFile()}catch{throw Error('Conector não encontrado. Abra Abrir-Conector.cmd no PC e tente de novo.')}
+ if((await mark.text()).trim()!=='ROCHA-MACH3-PREVIA-1'||Date.now()-mark.lastModified>12000)throw Error('O conector não está respondendo. Confira se a janela dele está aberta.');
+}
+$('camSendMach').onclick=async()=>{
+ if(machBridgeBusy||!camReport)return;
+ if(typeof window.showDirectoryPicker!=='function'){bridgeMsg('Envio direto exige Chrome ou Edge no PC da CNC. Neste navegador, use Baixar .tap para prévia.');return}
+ const pct=camReport;machBridgeBusy=true;$('camSendMach').disabled=true;
+ try{
+  if(!machBridgeDir)machBridgeDir=await window.showDirectoryPicker({id:'rocha-mach3',mode:'readwrite',startIn:'documents'});
+  await verifyBridge(machBridgeDir);
+  if(!pct.startsWith('(ROCHA CNC V0.6 - SOMENTE PREVIA GRAFICA; NAO EXECUTAR)')||pct.length>1900000||!pct.includes('\r\nM00\r\n'))throw Error('Este arquivo não é uma prévia compatível com o conector.');
+  const id=crypto.randomUUID(),name='Rocha-CNC-Fila-'+id+'.tap';
+  const f=await machBridgeDir.getFileHandle(name,{create:true});
+  const w=await f.createWritable();await w.write(pct);await w.close();
+  bridgeMsg('Prévia enviada à pasta. Confirme no aviso do Windows, com o Mach3 parado e os acionamentos desabilitados.');
+  const current=machBridgeDir;
+  for(let i=0;i<45;i++){
+   await new Promise(r=>setTimeout(r,1000));
+   let s='';try{s=(await (await current.getFileHandle(name+'.status')).getFile().then(f=>f.text())).trim()}catch{}
+   if(s){
+    const v={CARREGADO:'O Mach3 confirmou que carregou a prévia. Não pressione Cycle Start.',
+      PREVIA_INVALIDA:'O conector bloqueou o arquivo. Use Baixar .tap para prévia e me avise.',
+      MACH3_NAO_CONECTADO:'O conector não conseguiu se ligar ao Mach3 aberto. O .tap foi guardado na pasta.',
+      MACH3_OCUPADO:'O conector não carregou: o Mach3 estava ocupado ou o estado era desconhecido.',
+      CANCELADO:'Envio cancelado na confirmação do Windows.',
+      FALHA_AO_CARREGAR:'O Mach3 não aceitou o arquivo. Confira no Mach3.',
+      SEM_CONFIRMACAO_DO_MACH3:'O conector enviou, mas o Mach3 não confirmou. Confira o arquivo aberto antes de fazer qualquer coisa.',
+      EXPIRADO:'O envio expirou sem carregar. Gere a prévia de novo se necessário.'};bridgeMsg(v[s]??'O conector respondeu sem confirmar a carga.');return;
+   }
+  }
+  bridgeMsg('A cópia está na pasta de envio, mas o Mach3 ainda não confirmou a carga. Veja a janela do conector.');
+ }catch(e){
+  machBridgeDir=null;
+  bridgeMsg(e.name==='AbortError'?'Envio cancelado. Nenhum arquivo foi carregado.':e.message);
+ }finally{machBridgeBusy=false;$('camSendMach').disabled=!camReport}
+};
+
+
+const lanInput=$('lanAddress'),lanKey=$('lanPair'),lanInfo=$('lanMessage');
+let lanSaved=null,lanBusy=false;
+try{lanSaved=JSON.parse(localStorage.getItem('rocha-lan-device-v2')||'null');lanInput.value=lanSaved?.origin||sessionStorage.getItem('rocha-lan-host-v1')||'';lanKey.value=lanSaved?.code||sessionStorage.getItem('rocha-lan-pair-v1')||''}catch{}
+$('lanForget').onclick=()=>{lanSaved=null;lanInput.value='';lanKey.value='';try{localStorage.removeItem('rocha-lan-device-v2');sessionStorage.removeItem('rocha-lan-host-v1');sessionStorage.removeItem('rocha-lan-pair-v1')}catch{}lanInfo.textContent='PC esquecido neste celular.'};
+function lanTarget(x){
+ let u;try{const v=x.trim();u=new URL(v.includes('://')?v:'http://'+v)}catch{throw Error('Use o endereço que aparece no PC.')}
+ const b=u.hostname.split('.').map(Number),ok=b.length===4&&(b[0]===10||b[0]===172&&b[1]>=16&&b[1]<=31||b[0]===192&&b[1]===168);
+ if(!ok||u.protocol!=='http:'||u.port!=='37873'||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw Error('Use o endereço local completo que aparece no PC, com a porta 37873.');
+ return u.origin;
+}
+function showLan(){lanInfo.textContent='';if(!$('lanDialog').open)$('lanDialog').showModal()}
+$('camLANSettings').onclick=showLan;
+$('camSendLAN').onclick=()=>{if(!camReport)return;if(lanSaved){lanInput.value=lanSaved.origin;lanKey.value=lanSaved.code;showLan();if(lanSaved.verified!==false)launchLAN()}else showLan()};
+$('lanForm').onsubmit=e=>{e.preventDefault();launchLAN()};
+$('lanManual').onclick=()=>launchLAN(true);
+function saveLanResult(origin,code){
+ try{
+  sessionStorage.setItem('rocha-lan-host-v1',origin);sessionStorage.setItem('rocha-lan-pair-v1',code);
+  if($('lanRemember').checked){localStorage.setItem('rocha-lan-device-v2',JSON.stringify({origin,code,verified:true}));lanSaved={origin,code,verified:true}}
+  else{localStorage.removeItem('rocha-lan-device-v2');lanSaved=null}
+ }catch{}
+}
+function clearRejectedLanCode(){
+ lanKey.value='';lanSaved=null;
+ try{localStorage.removeItem('rocha-lan-device-v2');sessionStorage.removeItem('rocha-lan-pair-v1')}catch{}
+}
+async function launchLAN(manual=false){
+ if(!camReport||lanBusy)return;
+ let origin;try{origin=lanTarget(lanInput.value)}catch(err){lanInfo.textContent=err.message;return}
+ const code=lanKey.value.trim().toLowerCase();if(!/^[a-f0-9]{16}$/.test(code)){lanInfo.textContent='Digite os 16 caracteres do código que aparece no PC.';return}
+ if($('lanRemember').checked){
+  const verified=lanSaved?.origin===origin&&lanSaved?.code===code&&lanSaved.verified!==false;
+  try{localStorage.setItem('rocha-lan-device-v2',JSON.stringify({origin,code,verified}));lanSaved={origin,code,verified}}catch{}
+ }else{lanSaved=null;try{localStorage.removeItem('rocha-lan-device-v2')}catch{}}
+ const payload=camReport;if(payload.length>1900000){lanInfo.textContent='Prévia acima do limite.';return}
+ $('lanManual').hidden=true;
+ if(!manual){
+  lanBusy=true;lanInfo.textContent='Enviando ao PC…';
+  const ctl=new AbortController(),timeout=setTimeout(()=>ctl.abort(),18000);
+  try{
+   const response=await fetch(origin+'/receive',{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',targetAddressSpace:'local',signal:ctl.signal,headers:{'X-Rocha-Pair':code,'Content-Type':'application/octet-stream'},body:payload});
+   if(response.headers.get('X-Rocha-Receiver')!=='3')throw Error('Resposta não reconhecida.');
+   const t=await response.text();lanInfo.textContent=t;bridgeMsg(t);
+   if(response.ok)saveLanResult(origin,code);
+   else if(response.status===403&&t==='Codigo incorreto.')clearRejectedLanCode();
+  }catch{
+   lanInfo.textContent='Sem confirmação de entrega. Veja se apareceu um aviso no PC antes de reenviar. Confira se o Receptor V3 está aberto e se o Chrome permitiu rede local.';
+   $('lanManual').hidden=false;
+  }finally{clearTimeout(timeout);lanBusy=false}
+  return;
+ }
+ const nonce=crypto.randomUUID();let dest=null,done=false,timer;
+ function stop(){lanBusy=false;clearTimeout(timer);window.removeEventListener('message',receive)}
+ function receive(event){
+  const d=event.data;if(event.source!==dest||event.origin!==origin||d?.nonce!==nonce)return;
+  if(d.type==='rocha-ready'&&!done){done=true;dest.postMessage({type:'rocha-payload',nonce,code,payload},origin);lanInfo.textContent='Telefone conectado ao receptor. Aguarde a confirmação do PC.'}
+  if(d.type==='rocha-result'){lanInfo.textContent=String(d.text);bridgeMsg(String(d.text));stop();if(d.ok)saveLanResult(origin,code);
+  else if(String(d.text)==='Codigo incorreto.')clearRejectedLanCode();}
+ }
+ lanBusy=true;window.addEventListener('message',receive);
+ dest=window.open(origin+'/#'+nonce,'_blank');
+ if(!dest){stop();lanInfo.textContent='O navegador não abriu a janela. Use o Chrome normal ou abra o endereço local e selecione a prévia baixada.';return}
+ lanInfo.textContent='Aguardando o receptor no PC…';timer=setTimeout(()=>{stop();lanInfo.textContent='Não houve confirmação. Confira a janela do PC antes de reenviar.'},25000)
+};
+
+</script></body></html>
