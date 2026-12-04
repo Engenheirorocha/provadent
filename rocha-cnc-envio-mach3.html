@@ -117,16 +117,16 @@ function compactGrid(part,existing,r,m,g,placed){
  const q=nestShape({part,rot:0,x:0,y:0}),w=q.b.w+2*q.pad,h=q.b.h+2*q.pad,d=g+.004,px=w+d,py=h+d;
  const nx=Math.floor((r.width-2*m+d)/px),ny=Math.floor((r.height-2*m+d)/py);
  if(nx<1||ny<1)return null;
- const x0=(r.width-(nx*px-d))/2-q.b.minX+q.pad,y0=(r.height-(ny*py-d))/2-q.b.minY+q.pad;
+ const x0=r.width-m-q.b.maxX-q.pad,y0=r.height-m-q.b.maxY-q.pad;
  const spots=new Set();
  for(const p of existing){
-  const i=Math.round((p.x-x0)/px),j=Math.round((p.y-y0)/py);
-  if(i<0||i>=nx||j<0||j>=ny||Math.abs(p.x-x0-i*px)>.01||Math.abs(p.y-y0-j*py)>.01)return null;
+  const i=Math.round((x0-p.x)/px),j=Math.round((y0-p.y)/py);
+  if(i<0||i>=nx||j<0||j>=ny||Math.abs(p.x-x0+i*px)>.01||Math.abs(p.y-y0+j*py)>.01)return null;
   spots.add(j*nx+i);
  }
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
   if(spots.has(j*nx+i))continue;
-  const x=x0+i*px,y=y0+j*py;
+  const x=x0-i*px,y=y0-j*py;
   if(nestWithin(q,r,m,x,y)&&!placed.some(p=>nestOverlap(q,p,g,x,y)))return {x,y,rot:0,score:y*r.width+x};
  }
  return null;
@@ -161,7 +161,11 @@ function repeatRowPlan(items,r,g,m){
   const use=Math.max(...b.map(s=>s.b.maxY+s.pad));
   if(!best||use<best.use)best={plan,use,cols,rows:rows.length};
  }
- return best?.plan??null;
+ if(!best)return null;
+ const all=best.plan.map(nestShape);
+ const dx=r.width-m-Math.max(...all.map(q=>q.b.maxX+q.pad));
+ const dy=r.height-m-Math.max(...all.map(q=>q.b.maxY+q.pad));
+ return best.plan.map(p=>({...p,x:p.x+dx,y:p.y+dy}));
 }
 function place(part,existing){
  const r=state.recipe,g=clearance(),m=border(),placed=existing.map(nestShape);let best=null;
@@ -177,12 +181,12 @@ function place(part,existing){
    for(const x of p.xs){for(const j of q.xs){plus(xs,x+d-j,minX,maxX,1);plus(xs,x-d-j,minX,maxX,-1)}}
    for(const y of p.ys){for(const j of q.ys){plus(ys,y+d-j,minY,maxY,1);plus(ys,y-d-j,minY,maxY,-1)}}
   }
-  function fast(set){const a=[...set].sort((a,b)=>a-b);if(a.length<=128)return a;const stride=Math.ceil((a.length-32)/96);return a.filter((_,i)=>i<32||i===a.length-1||(i-32)%stride===0)}
+  function fast(set){const a=[...set].sort((a,b)=>b-a);if(a.length<=128)return a;const stride=Math.ceil((a.length-32)/96);return a.filter((_,i)=>i<32||i===a.length-1||(i-32)%stride===0)}
   const xa=fast(xs),ya=fast(ys);
   for(const y of ya){
-   if(best&&y*r.width+minX>best.score)break;
+   if(best&&(maxY-y)*r.width>best.score)break;
    for(const x of xa){
-    const score=y*r.width+x+rot*1e-7;
+    const score=(maxY-y)*r.width+(maxX-x)+rot*1e-7;
     if(best&&score>=best.score)break;
     if(placed.some(p=>nestOverlap(q,p,g,x,y)))continue;
     best={x,y,rot,score};break;
