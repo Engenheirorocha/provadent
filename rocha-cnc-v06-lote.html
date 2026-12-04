@@ -1,9 +1,9 @@
-<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Rocha CNC • v0.6 prévia de lote</title><style>
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Rocha CNC • v0.6.1 catálogo automático</title><style>
 :root{color-scheme:dark;--bg:#10151c;--panel:#19212b;--line:#334152;--text:#edf3f8;--muted:#a9b9c9;--accent:#52d5b0}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:#263344;color:var(--text);padding:11px 13px;border-radius:10px;font-weight:650;min-height:44px}button:disabled{opacity:.45;cursor:not-allowed}button.primary{background:var(--accent);color:#10251f;border-color:var(--accent)}button.danger{color:#ffc5c2}header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line);gap:12px}h1,h2,h3,p{margin:0}h1{font-size:23px;letter-spacing:-.5px}h2{font-size:16px}small,.muted{color:var(--muted)}.tag{font-size:12px;color:var(--accent);background:#183b34;padding:5px 9px;border-radius:20px}.actions{display:flex;gap:8px;flex-wrap:wrap}main{display:grid;grid-template-columns:minmax(255px,30%) minmax(0,1fr);gap:14px;padding:14px;max-width:1700px;margin:auto}.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px;min-width:0}.head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.catalog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.product{min-width:0;text-align:left;display:flex;flex-direction:column;gap:5px;padding:9px;background:#222e3b}.product svg,.product img{width:100%;height:74px;object-fit:contain;background:#141c25;border-radius:7px}.product strong{font-size:13px;overflow-wrap:anywhere}.product small{font-size:11px}.catalog-item{position:relative}.catalog-item .edit{width:100%;font-size:11px;min-height:32px;padding:4px;margin-top:3px}.product{width:100%}.status{padding:10px 12px;border-radius:8px;background:#202d3b;font-size:13px;margin:12px 0;min-height:40px;overflow-wrap:anywhere}.stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}.stats div{flex:1;min-width:100px;background:#222e3b;padding:10px;border-radius:8px}.stats b{display:block;font-size:20px}.board{background:#101820;border-radius:10px;padding:8px;overflow:hidden}.board svg{display:block;width:100%;height:auto;max-height:65vh;touch-action:manipulation}.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;margin:10px 0;color:var(--muted)}.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.footnote{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.5}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fields label{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:13px}.fields input{width:100%;background:#101820;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px}dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:20px;width:min(95vw,570px);max-height:90vh;overflow:auto}dialog::backdrop{background:#000a}dialog p{margin:12px 0;line-height:1.5}.wide{grid-column:1/-1}.warning{color:#ffd18a}.sel{outline:2px solid var(--accent)}@media(max-width:700px){main{grid-template-columns:1fr;padding:9px;gap:9px}header{padding:12px} .catalog{grid-template-columns:repeat(3,minmax(0,1fr))}.product svg,.product img{height:55px}.panel{padding:10px}.board svg{max-height:none}.fields{gap:8px}}@media(max-width:380px){.catalog{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 main{grid-template-columns:minmax(0,1fr);width:min(100%,950px)}header{max-width:950px;margin:auto}.catalog{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.catalog-item{flex:0 0 clamp(105px,29vw,140px);scroll-snap-align:start}.product{min-height:105px}.product svg,.product img{height:52px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.stats div{min-width:0;padding:8px}.stats small{font-size:11px}.board{max-width:445px;margin:auto;width:100%;padding:6px}.board svg{max-height:none}.stage{display:grid;grid-template-columns:minmax(0,445px) minmax(0,1fr);gap:14px}.stage-info{min-width:0}.kicker{font-size:11px;text-transform:uppercase;color:var(--accent);letter-spacing:.09em;margin-bottom:3px}.toolbar button{font-size:13px}.toolbar button[hidden]{display:none}.board g[role=button]{cursor:pointer}.board g[role=button]:focus-visible{outline:3px solid white}.stats div:nth-child(1){border-left:2px solid var(--accent)}.stats div:nth-child(2){border-left:2px solid #78abfc}.stats div:nth-child(4){border-left:2px solid #f2b35d}
 @media(max-width:700px){.stage{display:block}.catalog-item{flex-basis:110px}.actions button{min-height:38px;padding:7px 9px;font-size:12px}.head button{padding:8px 10px}.stats small{font-size:10px}}
-#camDialog{width:min(95vw,700px)}#camBoard{display:block;width:100%;height:auto;max-height:43vh;border-radius:8px;background:#172430}#camCode{display:block;width:100%;min-height:170px;margin:8px 0 12px;background:#101820;color:var(--text);padding:10px;border-radius:8px;border:1px solid var(--line);font:12px ui-monospace,monospace;resize:vertical}#camResult{font-size:14px;font-weight:650}#cloudDialog form{display:grid;gap:9px}#cloudDialog input:not([type=file]){width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#101820;color:var(--text)}#cloudDialog label{display:block;font-size:13px}#cloudDialog small{line-height:1.4}#cloudBadge{color:var(--accent)}#cloudFeedback{color:#ffdb9c;overflow-wrap:anywhere}#cloudDialog [hidden]{display:none}</style></head><body><header><div><h1>Rocha CNC <span class="tag">v0.6 · prévia de lote</span></h1><small>Do catálogo à chapa, sem redesenhar.</small></div><div class="actions"><button class="primary" id="cloudOpen">Catálogo na nuvem</button><button id="settings">Receita / chapa</button><button id="backup">Salvar backup</button><button id="restore">Restaurar</button><input type="file" accept=".json" id="restoreFile" hidden></div></header><main><section class="panel"><div class="head"><div><p class="kicker">01 · Escolher produto</p><h2>Catálogo de produtos</h2></div><button class="primary" id="newProduct">+ DXF</button></div><p class="muted" style="font-size:12px;margin-bottom:10px">Um toque = uma unidade. Deslize para ver mais.</p><p class="top-caption" id="cloudBadge" aria-live="polite">Catálogo local · nuvem desconectada</p><div class="catalog" id="catalog"></div></section><section class="panel"><div class="head"><div><p class="kicker">02 · Montar a chapa</p><h2>Chapa ativa <span id="sheetDim" class="muted"></span></h2><small id="sheetId"></small></div><button id="newSheet">Nova chapa</button></div><div class="stats"><div><small>Pendentes</small><b id="pending"></b></div><div><small>Conferir</small><b id="check"></b></div><div><small>Usinadas</small><b id="done"></b></div><div><small>Retrabalho</small><b id="redo"></b></div></div><div class="stage"><div class="board"><svg id="board" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Chapa e peças selecionáveis"></svg></div><div class="stage-info"><div class="legend"><span><i class="dot" style="background:#78abfc"></i>Conferir</span><span><i class="dot" style="background:#52d5b0"></i>Pendente</span><span><i class="dot" style="background:#69798a"></i>Usinada</span><span><i class="dot" style="background:#f2b35d"></i>Retrabalho</span><span><i class="dot" style="background:#eaf3ff"></i>Selecionada</span></div><p class="footnote" id="rules"></p><div class="status" id="status" role="status" aria-live="polite"></div><div class="toolbar" aria-label="Ações da seleção"><button id="duplicate" hidden>Duplicar peça</button><button id="remove" class="danger" hidden>Remover da chapa</button><button id="removeUnit" class="danger" hidden>Remover unidade inteira</button><button id="markDone" class="primary" hidden>Confirmar que soltou</button><button id="rework" hidden>Não soltou · retrabalho</button><button id="clearSel" hidden>Limpar seleção</button></div>
+#camDialog{width:min(95vw,700px)}#camBoard{display:block;width:100%;height:auto;max-height:43vh;border-radius:8px;background:#172430}#camCode{display:block;width:100%;min-height:170px;margin:8px 0 12px;background:#101820;color:var(--text);padding:10px;border-radius:8px;border:1px solid var(--line);font:12px ui-monospace,monospace;resize:vertical}#camResult{font-size:14px;font-weight:650}#cloudDialog form{display:grid;gap:9px}#cloudDialog input:not([type=file]){width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#101820;color:var(--text)}#cloudDialog label{display:block;font-size:13px}#cloudDialog small{line-height:1.4}#cloudBadge{color:var(--accent)}#cloudFeedback{color:#ffdb9c;overflow-wrap:anywhere}#cloudDialog [hidden]{display:none}</style></head><body><header><div><h1>Rocha CNC <span class="tag">v0.6.1 · catálogo automático</span></h1><small>Do catálogo à chapa, sem redesenhar.</small></div><div class="actions"><button class="primary" id="cloudOpen">Catálogo na nuvem</button><button id="settings">Receita / chapa</button><button id="backup">Salvar backup</button><button id="restore">Restaurar</button><input type="file" accept=".json" id="restoreFile" hidden></div></header><main><section class="panel"><div class="head"><div><p class="kicker">01 · Escolher produto</p><h2>Catálogo de produtos</h2></div><button class="primary" id="newProduct">+ DXF</button></div><p class="muted" style="font-size:12px;margin-bottom:10px">Um toque = uma unidade. Deslize para ver mais.</p><p class="top-caption" id="cloudBadge" aria-live="polite">Catálogo local · nuvem desconectada</p><div class="catalog" id="catalog"></div></section><section class="panel"><div class="head"><div><p class="kicker">02 · Montar a chapa</p><h2>Chapa ativa <span id="sheetDim" class="muted"></span></h2><small id="sheetId"></small></div><button id="newSheet">Nova chapa</button></div><div class="stats"><div><small>Pendentes</small><b id="pending"></b></div><div><small>Conferir</small><b id="check"></b></div><div><small>Usinadas</small><b id="done"></b></div><div><small>Retrabalho</small><b id="redo"></b></div></div><div class="stage"><div class="board"><svg id="board" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Chapa e peças selecionáveis"></svg></div><div class="stage-info"><div class="legend"><span><i class="dot" style="background:#78abfc"></i>Conferir</span><span><i class="dot" style="background:#52d5b0"></i>Pendente</span><span><i class="dot" style="background:#69798a"></i>Usinada</span><span><i class="dot" style="background:#f2b35d"></i>Retrabalho</span><span><i class="dot" style="background:#eaf3ff"></i>Selecionada</span></div><p class="footnote" id="rules"></p><div class="status" id="status" role="status" aria-live="polite"></div><div class="toolbar" aria-label="Ações da seleção"><button id="duplicate" hidden>Duplicar peça</button><button id="remove" class="danger" hidden>Remover da chapa</button><button id="removeUnit" class="danger" hidden>Remover unidade inteira</button><button id="markDone" class="primary" hidden>Confirmar que soltou</button><button id="rework" hidden>Não soltou · retrabalho</button><button id="clearSel" hidden>Limpar seleção</button></div>
 <div class="toolbar"><button id="preview" class="primary">Prévia de produção</button><button id="run" hidden>Simular usinagem</button><button id="export">Gerar prévia Mach3 (.tap)</button></div>
 <p class="footnote">Versão de teste: o .tap serve apenas para conferir o desenho no Mach3. Não aciona a CNC. Selecione as peças na chapa. A prévia inclui somente as selecionadas. O encaixe reserva a área retangular das peças, sem aproveitar vãos entre curvas. Salve um backup antes de trocar de navegador ou de chapa.</p></div></div></section></main>
 <dialog id="recipeDialog"><div class="head"><h2>Receita geral / chapa</h2><button data-close="recipeDialog">Fechar</button></div><form id="recipeForm"><div class="fields" id="recipeFields"></div><p class="footnote">Parâmetros de planejamento, ainda não utilizados para gerar percursos. Dimensões da chapa e fresa só podem ser alteradas numa chapa vazia.</p><button class="primary" type="submit">Salvar receita</button></form></dialog>
@@ -13,9 +13,9 @@ main{grid-template-columns:minmax(0,1fr);width:min(100%,950px)}header{max-width:
 <form id="cloudAuthForm"><label>E-mail do Supabase<input id="cloudEmail" type="email" autocomplete="email" required></label><label>Senha do catálogo<input id="cloudPassword" type="password" autocomplete="current-password" minlength="8" required></label>
 <div class="actions"><button class="primary" id="cloudLogin" type="submit">Entrar</button><button id="cloudSignup" type="submit">Criar acesso</button></div>
 <small>No primeiro acesso, use o e-mail da sua conta do Supabase. Se receber uma confirmação, confirme e volte aqui para entrar. Use o mesmo login no PC e no celular.</small></form>
-<div class="toolbar" id="cloudOnline" hidden><button class="primary" id="cloudSend">Enviar catálogo local</button><button id="cloudLoad">Atualizar da nuvem</button><button id="cloudLogout">Sair</button></div>
+<div class="toolbar" id="cloudOnline" hidden><small id="cloudMode"></small><button id="cloudLogout">Sair</button></div>
 <div class="toolbar"><button id="copyV4">Copiar catálogo da versão anterior</button><button id="catalogImport">Importar catálogo de um backup</button><input type="file" accept=".json" id="catalogFile" hidden></div>
-<p class="footnote">Copiar ou importar adiciona produtos à v0.5 sem apagar a fonte nem transportar a chapa. Enviar o catálogo faz cópias online privadas. Se editar um desenho e reenviar, a cópia anterior fica preservada. Alterações do catálogo não sincronizam exclusões.</p>
+<p class="footnote">Ao entrar, o catálogo local é enviado automaticamente. Editar atualiza a mesma peça, com histórico. A chapa não sincroniza.</p>
 <p id="cloudFeedback" role="status" aria-live="polite"></p></dialog>
 <script>
 'use strict';
@@ -34,7 +34,7 @@ function renderStatus(){ $('status').textContent=message+(storageOK?'':' • Arm
 function svgEl(tag,attrs={}){let e=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));return e}
 function poly(pts){return pts.map(p=>p.join(',')).join(' ')}
 function renderThumb(parts){let svg=svgEl('svg',{viewBox:'0 0 110 78','aria-hidden':'true'});let cols=Math.min(parts.length,3),rows=Math.ceil(parts.length/cols);parts.slice(0,12).forEach((p,i)=>{let cw=100/cols,ch=68/rows,scale=Math.min((cw-5)/p.w,(ch-5)/p.h);let g=svgEl('g',{transform:`translate(${5+(i%cols)*cw+(cw-p.w*scale)/2},${5+Math.floor(i/cols)*ch+(ch-p.h*scale)/2}) scale(${scale})`});g.append(svgEl('polygon',{points:poly(p.outline),fill:'#94714d',stroke:'#e5c79e','stroke-width':1/scale}));svg.append(g)});return svg}
-function drawCatalog(){const root=$('catalog');root.replaceChildren();for(const p of cloudProductsVisible()){let box=document.createElement('div');box.className='catalog-item';let b=document.createElement('button');b.className='product';if(p.photo){let img=document.createElement('img');img.src=p.photo;img.alt='';b.append(img)}else b.append(renderThumb(p.parts));let t=document.createElement('strong');t.textContent=p.name;b.append(t);let sub=document.createElement('small');sub.textContent=p.parts.length+' peça(s)'+(p.demo?' • exemplo':p.cloudOwner?' • nuvem':'');b.append(sub);b.onclick=()=>addProduct(p);box.append(b);let edit=document.createElement('button');edit.className='edit';edit.textContent='Editar';edit.onclick=()=>openProduct(p);if(p.cloudOwner){edit.disabled=true;edit.textContent='Cópia na nuvem'}box.append(edit);root.append(box)}}
+function drawCatalog(){const root=$('catalog');root.replaceChildren();for(const p of cloudProductsVisible()){let box=document.createElement('div');box.className='catalog-item';let b=document.createElement('button');b.className='product';if(p.photo){let img=document.createElement('img');img.src=p.photo;img.alt='';b.append(img)}else b.append(renderThumb(p.parts));let t=document.createElement('strong');t.textContent=p.name;b.append(t);let sub=document.createElement('small');sub.textContent=p.parts.length+' peça(s)'+(p.demo?' • exemplo':p.cloudOwner?' • nuvem':'');b.append(sub);b.onclick=()=>addProduct(p);box.append(b);let edit=document.createElement('button');edit.className='edit';edit.textContent='Editar';edit.onclick=()=>openProduct(p);if(p.sync?.conflict)edit.textContent='Editar rascunho';box.append(edit);root.append(box)}}
 function dims(p){return p.rot===90?{w:p.part.h,h:p.part.w}:{w:p.part.w,h:p.part.h}}
 function clearance(){return Math.max(8,state.recipe.gap,2*state.recipe.tool)}
 function border(){return Math.max(60,state.recipe.margin)+state.recipe.tool}
@@ -130,12 +130,12 @@ while(chains.length){
  let part=mkPart('Componente '+(parts.length+1),outer,loops.filter(h=>h.parent===i).map(h=>({points:h.points.map(flip),diameter:h.diameter??approximateCircleDiameter(h.points)})));
  part.legs=l.legs.map(s=>({a:norm(s.a),b:norm(s.b),...(s.center?{center:norm(s.center),sweep:-s.sweep}:{})}));parts.push(part)
 }}if(parts.length>100)throw Error('Limite: 100 componentes por produto.');return {parts,unitless:units===0}}
-function openProduct(p){editing=p?.id??null;imported=p?clone(p.parts):null;photo=p?.photo??null;$('productTitle').textContent=p?'Editar produto':'Cadastrar produto';$('pname').value=p?.name??'';$('dxfFile').value='';$('photoFile').value='';$('productError').textContent='';$('deleteProduct').hidden=!p;showProductPreview();$('productDialog').showModal()}
+function openProduct(p){editing=p?.id??null;oldSync=p?.sync?clone(p.sync):null;imported=p?clone(p.parts):null;photo=p?.photo??null;$('productTitle').textContent=p?'Editar produto':'Cadastrar produto';$('pname').value=p?.name??'';$('dxfFile').value='';$('photoFile').value='';$('productError').textContent='';$('deleteProduct').hidden=!p||!!p.sync?.revision;showProductPreview();$('productDialog').showModal()}
 function showProductPreview(){let root=$('productPreview');root.replaceChildren();if(imported){root.append(renderThumb(imported));let t=document.createElement('p');t.textContent=imported.length+' componente(s) • '+imported.map(p=>p.w.toFixed(1)+' × '+p.h.toFixed(1)+' mm').join(' / ');root.append(t)}}
 $('newProduct').onclick=()=>openProduct(null);
 $('dxfFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let r=parseDXF(await f.text());if(r.unitless&&!confirm('DXF sem unidade declarada. Confirmar que as coordenadas estão em milímetros?'))throw Error('Importação cancelada.');imported=r.parts;if(!$('pname').value)$('pname').value=f.name.replace(/\.dxf$/i,'');$('productError').textContent='';showProductPreview()}catch(err){imported=null;$('productError').textContent=err.message;showProductPreview()}};
 $('photoFile').onchange=e=>{let f=e.target.files[0];if(!f)return;if(f.size>800000){$('productError').textContent='Foto acima de 800 kB. Reduza o tamanho.';return}let reader=new FileReader();reader.onload=()=>{photo=reader.result;$('productError').textContent=''};reader.readAsDataURL(f)};
-$('productForm').onsubmit=e=>{e.preventDefault();if(!imported){$('productError').textContent='Importe um DXF válido.';return}let old=state.products.find(p=>p.id===editing),p={id:editing||uid(),name:$('pname').value.trim(),parts:clone(imported),photo,demo:!!old?.demo&&!$('dxfFile').files.length};if(!p.name)return;if(editing)state.products=state.products.map(x=>x.id===editing?p:x);else state.products.push(p);save();drawCatalog();$('productDialog').close();say('Produto salvo neste navegador: '+p.name);cloudAfterSave(p)};
+$('productForm').onsubmit=e=>{e.preventDefault();if(!imported){$('productError').textContent='Importe um DXF válido.';return}let old=cloudProductsVisible().find(p=>p.id===editing),p={id:editing||uid(),name:$('pname').value.trim(),parts:clone(imported),photo,demo:!!old?.demo&&!$('dxfFile').files.length};if(!p.name)return;if(oldSync){p.sync={...oldSync,dirty:true};if(oldSync.conflict){p.sync={owner:oldSync.owner,id:'local-'+uid(),revision:0,dirty:true};p.name=p.name.slice(0,86)+' (cópia local)'}}const idx=state.products.findIndex(x=>x.id===p.id);if(idx>=0)state.products[idx]=p;else state.products.push(p);save();drawCatalog();$('productDialog').close();say('Produto salvo neste navegador: '+p.name);cloudAfterSave(p)};
 $('deleteProduct').onclick=()=>{if(!editing||!confirm('Excluir da biblioteca? As peças da chapa não serão alteradas.'))return;state.products=state.products.filter(p=>p.id!==editing);save();drawCatalog();$('productDialog').close();say('Produto excluído do catálogo.')};
 $('preview').onclick=()=>{let active=state.pieces.filter(p=>(p.status==='pending'||p.status==='redo')&&(!selected.size||selected.has(p.id))), waiting=state.pieces.filter(p=>p.status==='check').length,root=$('previewText');root.replaceChildren();let summary=document.createElement('p');summary.textContent=active.length+' peça(s) pendentes ou para retrabalho; '+state.pieces.filter(p=>p.status==='done').length+' já usinada(s) e '+waiting+' em conferência, fora da ordem.';root.append(summary);if(selected.size){let note=document.createElement('p');note.textContent='Prévia apenas da seleção.';root.append(note)}let r=state.recipe;let recipe=document.createElement('p');recipe.textContent=`Receita: fresa ${r.tool} mm • ${r.passes} passadas de ${(r.depth/r.passes).toFixed(3)} mm • avanço ${r.feed} mm/s.`;root.append(recipe);for(let p of active){let t=document.createElement('p');t.textContent=`${p.status==='redo'?'RETRABALHO':'NOVA'} • ${p.productName} / ${p.part.name} • X ${p.x.toFixed(2)}, Y ${p.y.toFixed(2)} • ${p.rot}° • ${p.part.holes.filter(h=>Math.abs((h.diameter??Infinity)-3)<=r.tolerance+1e-9).length} marcador(es) de furação`;root.append(t)}$('previewDialog').showModal()};
 $('backup').onclick=()=>{let url=URL.createObjectURL(new Blob([JSON.stringify({...state,products:state.products.filter(p=>!p.cloudOwner),schema:6},null,2)],{type:'application/json'}));let a=document.createElement('a');a.href=url;a.download='rocha-cnc-v06-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);say('Backup solicitado ao navegador.')};
@@ -147,8 +147,6 @@ $('restore').onclick=()=>$('restoreFile').click();$('restoreFile').onchange=asyn
 
 const CLOUD_URL='https://etwytmohjfxscivljsph.supabase.co';
 const CLOUD_KEY='sb_publishable_7TCpjm72A96iNt9Je61t5w_S7YJW50n';
-let cloudSession=null,cloudRows=[],cloudBusy=false;
-const cloudTell=x=>$('cloudFeedback').textContent=x;
 function cleanCloudProduct(raw){
  if(!raw||typeof raw.name!=='string'||!Array.isArray(raw.parts)||!raw.parts.length||raw.parts.length>100)throw Error('O catálogo contém um produto inválido.');
  const xy=a=>{if(!Array.isArray(a)||a.length!==2||!a.every(n=>typeof n==='number'&&Number.isFinite(n)&&Math.abs(n)<=1000000))throw Error('Ponto inválido no desenho.');return a};
@@ -166,90 +164,141 @@ function cleanCloudProduct(raw){
  const v={name,parts,photo};if(new TextEncoder().encode(JSON.stringify(v)).length>1400000)throw Error('Produto excede o limite do catálogo online.');return v;
 }
 const catalogJSON=p=>JSON.stringify(cleanCloudProduct(p));
-async function productHash(p){let msg=new TextEncoder().encode(catalogJSON(p));return [...new Uint8Array(await crypto.subtle.digest('SHA-256',msg))].map(x=>x.toString(16).padStart(2,'0')).join('')}
-function cloudProductsVisible(){
- let local=state.products.filter(p=>!p.cloudOwner),seen=new Set();
- for(const p of local)if(!p.demo){try{seen.add(catalogJSON(p))}catch{}}
- for(const p of cloudRows){try{const sig=catalogJSON(p);if(!seen.has(sig)){local.push(p);seen.add(sig)}}catch{}}
- return local
-}
-function cloudDraw(){const s=cloudSession?.user; $('cloudBadge').textContent=s?'Nuvem conectada · '+cloudRows.length+' cópia(s) online':'Catálogo local · nuvem desconectada';
- $('cloudAuthForm').hidden=!!s;$('cloudOnline').hidden=!s;drawCatalog()}
-async function cloudRequest(path,method='GET',body,extra={},token){
- const headers={apikey:CLOUD_KEY,...extra};
- if(body!==undefined)headers['Content-Type']='application/json';
- if(token)headers.Authorization='Bearer '+token;
- const res=await fetch(CLOUD_URL+path,{method,headers,...(body!==undefined?{body:JSON.stringify(body)}:{})});
- const data=await res.json().catch(()=>null);
- if(!res.ok){let msg=data?.msg??data?.message??data?.error_description??data?.error??('HTTP '+res.status);throw Error(typeof msg==='string'?msg:'Requisição não aceita.')}
- return data;
-}
-function cloudSetSession(s){if(!s?.access_token||!s?.refresh_token||!s?.user?.id)throw Error('A sessão não foi iniciada; confirme o e-mail e entre novamente.');cloudSession={...s,expires_at:Date.now()+1000*(s.expires_in??3600)}}
-async function cloudToken(){if(!cloudSession)throw Error('Entre para sincronizar.');if(cloudSession.expires_at<Date.now()+90000)cloudSetSession(await cloudRequest('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:cloudSession.refresh_token}));return cloudSession.access_token}
-async function cloudPull(){
- const t=await cloudToken();let next=[];
- for(let off=0;off<1000;off+=100){
-  const rows=await cloudRequest('/rest/v1/rocha_catalog_v1?select=product_hash,payload&order=created_at.desc,product_hash.asc&limit=100&offset='+off,'GET',undefined,{},t);
-  if(!Array.isArray(rows))throw Error('Resposta do catálogo inesperada.');
-  for(const r of rows){if(!/^[0-9a-f]{64}$/.test(r.product_hash))throw Error('Identificador inválido no catálogo.');next.push({...cleanCloudProduct(r.payload),id:'cloud-'+r.product_hash,cloudOwner:cloudSession.user.id,demo:false})}
-  if(rows.length<100){cloudRows=next;cloudDraw();return next.length}
- }
- throw Error('Mais de 1.000 versões no catálogo. As cópias locais não foram alteradas.');
-}
-async function cloudPush(products){
- const t=await cloudToken(),rows=new Map();
- for(const p of products)if(!p.demo&&!p.cloudOwner)rows.set(await productHash(p),cleanCloudProduct(p));
- for(const [hash,payload] of rows)await cloudRequest('/rest/v1/rocha_catalog_v1?on_conflict=owner_id,product_hash','POST',{product_hash:hash,payload},{Prefer:'resolution=ignore-duplicates,return=minimal,missing=default'},t);
- return rows.size
-}
-async function cloudDo(f){if(cloudBusy)return;cloudBusy=true;try{await f()}catch(e){cloudTell(e.message);say('Nuvem: '+e.message+' As cópias locais foram mantidas.')}finally{cloudBusy=false;cloudDraw()}}
-function cloudMerge(raw){
- if(!Array.isArray(raw)||raw.length>1000)throw Error('Backup sem catálogo reconhecível.');
- const local=state.products.filter(p=>!p.demo),seen=new Set(local.map(catalogJSON));let extra=[];
- for(const p of raw)if(!p.demo){const data=cleanCloudProduct(p),key=JSON.stringify(data);if(!seen.has(key)){extra.push({...data,id:uid(),demo:false});seen.add(key)}}
- if(extra.length){
-   const previous=state.products; state.products=previous.concat(extra);
-   try{localStorage.setItem(KEY,JSON.stringify(state))}catch{state.products=previous;throw Error('Sem espaço neste navegador para copiar. A origem foi preservada.')}
- }
- cloudDraw();return extra.length;
-}
-$('cloudOpen').onclick=()=>{$('cloudDialog').showModal();cloudDraw()};
-$('cloudAuthForm').onsubmit=e=>{
- e.preventDefault();const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value,signup=e.submitter?.id==='cloudSignup';$('cloudPassword').value='';
- cloudDo(async()=>{
-  cloudTell(signup?'Criando o acesso…':'Entrando…');
-  const path=signup?'/auth/v1/signup':'/auth/v1/token?grant_type=password';
-  const response=await cloudRequest(path,'POST',{email,password});
-  if(signup&&!response?.access_token){cloudTell('Solicitação recebida. Confirme o e-mail, volte aqui e clique em Entrar.');return}
-  cloudSetSession(response);const count=await cloudPull();cloudTell(count+' cópia(s) encontradas. A chapa não foi alterada.');
- })
-};
-$('cloudLoad').onclick=()=>cloudDo(async()=>{cloudTell('Consultando…');cloudTell(await cloudPull()+' cópia(s) atualizadas. A chapa não foi alterada.')});
-$('cloudSend').onclick=()=>cloudDo(async()=>{
- if(!confirm('Guardar uma cópia privada dos produtos locais na sua conta? A chapa não será enviada.'))return;
- cloudTell('Guardando cópias…');const n=await cloudPush(state.products);await cloudPull();cloudTell(n+' produto(s) local(is) conferidos na nuvem. Nada foi apagado.');
-});
-$('cloudLogout').onclick=()=>cloudDo(async()=>{
- const t=cloudSession?.access_token;cloudSession=null;cloudRows=[];cloudDraw();cloudTell('Você saiu. Seus produtos locais continuam no navegador.');
- if(t)await cloudRequest('/auth/v1/logout?scope=local','POST',undefined,{},t);
-});
-$('copyV4').onclick=()=>cloudDo(async()=>{
- const raw=localStorage.getItem('rocha-cnc-v05-cloud')??localStorage.getItem('rocha-cnc-v04-previa-isolada');
- if(!raw){cloudTell('Não achei catálogo da v0.5 ou v0.4 neste navegador. No dispositivo antigo, use Salvar backup e importe o arquivo aqui.');return}
- cloudTell(cloudMerge(JSON.parse(raw).products)+' produto(s) copiados da versão anterior. Original intacto. Pra sincronizar, entre e toque em Enviar catálogo local.');
-});
-$('catalogImport').onclick=()=>$('catalogFile').click();
-$('catalogFile').onchange=e=>cloudDo(async()=>{
- const file=e.target.files[0];if(!file)return;
- try{if(file.size>10000000)throw Error('Backup acima de 10 MB.');const data=JSON.parse(await file.text());cloudTell(cloudMerge(data.products)+' produto(s) adicionados só ao catálogo. A chapa não mudou.')}
- finally{e.target.value=''}
-});
-function cloudAfterSave(p){
- if(!cloudSession)return;
- if(cloudBusy){cloudTell('Produto salvo neste navegador. Use Enviar catálogo local para sincronizar.');return}
- cloudDo(async()=>{await cloudPush([p]);await cloudPull();cloudTell(p.name+' salvo também na nuvem.')});
-}
 
+const SK='rocha-cnc-v06-session';
+let auth=null,cloudRows=[],oldSync=null,busy=false,again=false,problem='',live=false,refresh;
+const msg=x=>$('cloudFeedback').textContent=x;
+function cloudProductsVisible(){
+ const owner=auth?.user.id,local=state.products.filter(p=>!owner||!p.sync?.owner||p.sync.owner===owner);
+ const keys=new Set(local.filter(p=>p.sync?.owner===owner).map(p=>p.sync?.id)),seen=new Set();
+ for(const p of local)if(!p.demo)try{seen.add(catalogJSON(p))}catch{}
+ return local.concat(cloudRows.filter(p=>!keys.has(p.sync.id)&&!seen.has(catalogJSON(p))));
+}
+function ui(){
+ const t=auth?(problem||(busy?'Sincronizando…':live?'Catálogo sincronizado em tempo real':'Conectado · atualização automática')):'Entre para ativar a sincronização automática';
+ $('cloudBadge').textContent=t;$('cloudMode').textContent=t;$('cloudAuthForm').hidden=!!auth;$('cloudOnline').hidden=!auth;drawCatalog()
+}
+const api='/rest/v1/rocha_catalog_live',cloudFields='product_id,revision,payload';
+async function req(path,method='GET',body,token,prefer){
+ const headers={apikey:CLOUD_KEY};if(body!==undefined)headers['Content-Type']='application/json';if(token)headers.Authorization='Bearer '+token;if(prefer)headers.Prefer=prefer;
+ const r=await fetch(CLOUD_URL+path,{method,headers,...(body!==undefined?{body:JSON.stringify(body)}:{})});const v=await r.json().catch(()=>null);
+ if(!r.ok){const e=Error(v?.msg??v?.message??v?.error_description??('HTTP '+r.status));e.status=r.status;throw e}return v
+}
+function login(s){
+ if(!s?.access_token||!s?.refresh_token||!s?.user?.id)throw Error('Confirme o e-mail e entre novamente.');
+ auth={...s,exp:Date.now()+(s.expires_in??3600)*1000};try{sessionStorage.setItem(SK,JSON.stringify(auth))}catch{}
+}
+function logout(){auth=null;cloudRows=[];endSocket();try{sessionStorage.removeItem(SK)}catch{}}
+async function token(){
+ if(!auth)throw Error('Entre para sincronizar.');
+ if(auth.exp<Date.now()+90000){
+  if(!refresh){const prior=auth;refresh=req('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:prior.refresh_token}).then(s=>{if(auth===prior){login(s);if(live)frame('access_token',{access_token:auth.access_token})}}).catch(e=>{if(auth===prior&&[400,401,403].includes(e.status))logout();throw e}).finally(()=>{refresh=null})}
+  await refresh
+ }
+ if(!auth)throw Error('Entre para sincronizar.');return auth.access_token
+}
+function row(x,owner){
+ if(!/^[A-Za-z0-9_-]{1,128}$/.test(x?.product_id??'')||!Number.isInteger(x.revision)||x.revision<1)throw Error('Registro inválido no catálogo.');
+ return {...cleanCloudProduct(x.payload),id:'cloud-'+x.product_id,cloudOwner:owner,demo:false,sync:{id:x.product_id,revision:x.revision,owner,dirty:false}}
+}
+async function pull(t,owner){
+ let a=[];for(let off=0;off<1000;off+=100){const b=await req(api+'?select='+cloudFields+'&order=product_id.asc&limit=100&offset='+off,'GET',undefined,t);
+  if(!Array.isArray(b))throw Error('Catálogo não disponível.');
+  a.push(...b.map(x=>row(x,owner)));if(b.length<100){if(auth?.user.id===owner)cloudRows=a;return}}
+ throw Error('Catálogo acima do limite; os arquivos locais foram mantidos.')
+}
+function reconcile(owner){
+ const byId=new Map(cloudRows.map(p=>[p.sync.id,p])),byHash=new Map(cloudRows.map(p=>[catalogJSON(p),p]));
+ for(let i=0;i<state.products.length;i++){
+  const p=state.products[i];if(p.demo||p.sync?.owner&&p.sync.owner!==owner)continue;
+  if(!p.sync){const same=byHash.get(catalogJSON(p));p.sync=same?{...same.sync}:{id:'local-'+uid(),owner,revision:0,dirty:true}}
+  else if(!p.sync.dirty){const q=byId.get(p.sync.id);if(q&&q.sync.revision>p.sync.revision)state.products[i]={...cleanCloudProduct(q),id:p.id,demo:false,sync:{...q.sync}}}
+ }save()
+}
+async function push(p,t,owner){
+ const m={...p.sync},data=cleanCloudProduct(p),path=api+'?select='+cloudFields,filter='&product_id=eq.'+encodeURIComponent(m.id);
+ let out=await (m.revision?req(path+filter+'&revision=eq.'+m.revision,'PATCH',{payload:data},t,'return=representation'):req(path+'&on_conflict=owner_id,product_id','POST',{product_id:m.id,payload:data},t,'resolution=ignore-duplicates,return=representation,missing=default'));
+ if(auth?.user.id!==owner)return false;
+ if(!out?.length)out=await req(path+filter,'GET',undefined,t);
+ if(auth?.user.id!==owner)return false;
+ const cur=state.products.find(x=>x.id===p.id&&x.sync?.id===m.id);if(!cur)return false;
+ if(!out?.[0]||catalogJSON(out[0].payload)!==catalogJSON(data)){cur.sync.conflict=true;save();return false}
+ cur.sync={...row(out[0],owner).sync,dirty:catalogJSON(cur)!==catalogJSON(data)};if(cur.sync.dirty)again=true;save();return true
+}
+async function sync(){
+ if(!auth||navigator.onLine===false)return;if(busy){again=true;return}
+ busy=true;problem='';ui();
+ try{do{
+  again=false;const o=auth?.user.id;if(!o)break;const t=await token();await pull(t,o);if(auth?.user.id!==o)break;reconcile(o);
+  let wrote=false;
+  for(const p of state.products.filter(x=>!x.demo&&x.sync?.owner===o&&x.sync.dirty&&!x.sync.conflict)){
+   try{wrote=(await push(p,t,o))||wrote}catch(e){if(!e.status||[401,403].includes(e.status)||e.status>=500)throw e;problem='Produto salvo localmente; não enviado';msg(e.message)}
+   if(auth?.user.id!==o)break;
+  }
+  if(auth?.user.id===o&&wrote)await pull(t,o);
+  if(state.products.some(x=>x.sync?.owner===o&&x.sync.conflict)){problem='Edição concorrente; rascunho preservado';msg('Abra Editar rascunho e salve para guardar uma cópia, sem apagar a edição do outro aparelho.')}
+  else if(!problem)msg(cloudRows.length+' produto(s) na nuvem. A chapa não foi alterada.');
+ }while(again&&auth)}catch(e){problem=e.message;msg(e.message+' Os dados locais ficaram intactos.')}
+ finally{busy=false;ui()}
+}
+function cloudAfterSave(){if(auth)sync();else msg('Salvo neste navegador. Entre para sincronizar.')}
+
+let ws,beat,retry,delay,joining=false,ref=0,join='',pendingBeat=null;
+function endSocket(){clearInterval(beat);clearTimeout(retry);retry=null;live=false;pendingBeat=null;const c=ws;ws=null;if(c)try{c.close()}catch{}}
+function frame(event,payload,topic='realtime:rocha_'+auth?.user.id,id=String(++ref)){
+ if(ws?.readyState===1)ws.send(JSON.stringify({topic,event,payload,ref:id,join_ref:event==='heartbeat'?null:join}))
+}
+function later(){if(auth&&!retry)retry=setTimeout(()=>{retry=null;connect()},8000)}
+async function connect(){
+ if(!auth||ws||joining||navigator.onLine===false||typeof WebSocket!=='function')return;
+ joining=true;
+ try{
+  const t=await token(),o=auth?.user.id;if(!o)return;
+  const c=new WebSocket(CLOUD_URL.replace('https:','wss:')+'/realtime/v1/websocket?apikey='+encodeURIComponent(CLOUD_KEY)+'&vsn=1.0.0');ws=c;
+  const fail=()=>{if(ws===c){endSocket();ui();later()}};
+  c.onopen=()=>{if(ws!==c)return;join=String(++ref);
+   frame('phx_join',{config:{broadcast:{ack:false,self:false},presence:{key:'',enabled:false},postgres_changes:[{event:'*',schema:'public',table:'rocha_catalog_live',filter:'owner_id=eq.'+o}]},access_token:t},undefined,join);
+   beat=setInterval(()=>{if(pendingBeat){fail();return}pendingBeat=String(++ref);frame('heartbeat',{},'phoenix',pendingBeat)},25000)
+  };
+  c.onmessage=e=>{
+   if(ws!==c)return;let m;try{m=JSON.parse(e.data)}catch{return}
+   if(m.event==='phx_reply'&&m.topic==='phoenix'&&m.ref===pendingBeat){pendingBeat=null;return}
+   if(m.event==='phx_reply'&&m.ref===join){if(m.payload?.status==='ok'){live=true;ui();sync()}else fail()}
+   if(m.event==='postgres_changes'){clearTimeout(delay);delay=setTimeout(sync,160)}
+   if(m.event==='phx_close'||m.event==='phx_error')fail()
+  };
+  c.onclose=c.onerror=fail;
+ }catch{later()}finally{joining=false}
+}
+function doUI(f){return Promise.resolve().then(f).catch(e=>{msg(e.message);ui()})}
+function merge(list){
+ if(!Array.isArray(list)||list.length>1000)throw Error('Backup sem catálogo reconhecível.');
+ const seen=new Set(state.products.filter(p=>!p.demo).map(catalogJSON)),add=[];
+ for(const p of list)if(!p.demo){const q=cleanCloudProduct(p),k=JSON.stringify(q);if(!seen.has(k)){add.push({...q,id:uid(),demo:false});seen.add(k)}}
+ if(add.length){const prev=state.products;state.products=prev.concat(add);try{localStorage.setItem(KEY,JSON.stringify(state))}catch{state.products=prev;throw Error('Sem espaço no navegador. O original foi mantido.')}}
+ return add.length
+}
+function oldList(){const raw=localStorage.getItem('rocha-cnc-v05-cloud')??localStorage.getItem('rocha-cnc-v04-previa-isolada');return raw?JSON.parse(raw).products:[]}
+function seed(){if(!state.products.some(p=>!p.demo))try{merge(oldList())}catch{}}
+$('cloudOpen').onclick=()=>{$('cloudDialog').showModal();ui();if(auth)sync()};
+let doingAuth=false;
+$('cloudAuthForm').onsubmit=e=>{
+ e.preventDefault();if(doingAuth)return;doingAuth=true;
+ const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value,signup=e.submitter?.id==='cloudSignup';$('cloudPassword').value='';
+ doUI(async()=>{msg('Conectando…');const v=await req(signup?'/auth/v1/signup':'/auth/v1/token?grant_type=password','POST',{email,password});
+ if(signup&&!v?.access_token){msg('Confirme o e-mail e volte para entrar.');return}login(v);seed();ui();connect();await sync()}).finally(()=>doingAuth=false)
+};
+$('cloudLogout').onclick=()=>doUI(async()=>{const t=auth?.access_token;logout();problem='';ui();msg('Você saiu. O catálogo local foi mantido.');if(t)await req('/auth/v1/logout?scope=local','POST',undefined,t)});
+$('copyV4').onclick=()=>doUI(async()=>{msg(merge(oldList())+' produto(s) recuperados. A origem continua intacta.');ui();if(auth)await sync()});
+$('catalogImport').onclick=()=>$('catalogFile').click();
+$('catalogFile').onchange=e=>doUI(async()=>{const f=e.target.files[0];if(!f)return;try{if(f.size>10000000)throw Error('Backup acima de 10 MB.');msg(merge(JSON.parse(await f.text()).products)+' produto(s) copiados sem mexer na chapa.');ui();if(auth)await sync()}finally{e.target.value=''}});
+function cloudBoot(){
+ try{const x=JSON.parse(sessionStorage.getItem(SK)||'null');if(x?.access_token&&x?.refresh_token&&x?.user?.id)auth=x}catch{}
+ ui();if(auth){seed();connect();sync()}
+ window.addEventListener('online',()=>{connect();sync()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&auth){connect();sync()}});
+ setInterval(()=>{if(auth&&!document.hidden){connect();sync()}},30000)
+}
 const CAM_EPS=1e-7;
 const camDist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const camCross=(a,b)=>a[0]*b[1]-a[1]*b[0];
@@ -406,5 +455,5 @@ $('export').onclick=()=>{
 };
 $('camSave').onclick=()=>{if(!camReport)return;const a=document.createElement('a');let url=URL.createObjectURL(new Blob([camReport],{type:'text/plain;charset=utf-8'}));a.href=url;a.download='Rocha-CNC-LOTE-PREVIA-NAO-EXECUTAR.tap';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 
-$('board').setAttribute('aria-label','Chapa de planejamento, origem visual superior esquerda');save();drawCatalog();render();
+$('board').setAttribute('aria-label','Chapa de planejamento, origem visual superior esquerda');save();drawCatalog();render();cloudBoot();
 </script></body></html>
