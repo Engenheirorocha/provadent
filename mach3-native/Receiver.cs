@@ -147,12 +147,17 @@ internal static class Mach {
   Directory.CreateDirectory(path);
   var file=Path.Combine(path,"Rocha-CNC-"+j.Id.ToString("D")+".tap");
   var body=Tap.ForProfile(j.Code,milliseconds);
-  using(var f=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None))
-  using(var w=new StreamWriter(f,Encoding.ASCII))w.Write(body);
   try{
    dynamic doc=Marshal.GetActiveObject("Mach4.Document");
    dynamic sc=doc.GetScriptDispatch();
    if(!Idle(sc))throw new InvalidOperationException("Mach3 precisa estar em RESET, ocioso, com o spindle parado.");
+   if(File.Exists(file)){
+    if(!String.Equals(File.ReadAllText(file,Encoding.ASCII),body,StringComparison.Ordinal))throw new IOException("Arquivo local diferente do envio. Nao foi carregado.");
+   }else{
+    using(var f=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+    using(var w=new StreamWriter(f,Encoding.ASCII))w.Write(body);
+   }
+   if(!Idle(sc))throw new InvalidOperationException("Estado do Mach3 mudou; nada foi carregado.");
    sc.LoadFile(file);
    for(int i=0;i<24;i++){
     await Task.Delay(250);
