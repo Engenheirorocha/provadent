@@ -681,12 +681,16 @@ function lanTarget(x){
 }
 function showLan(){lanInfo.textContent='';if(!$('lanDialog').open)$('lanDialog').showModal()}
 $('camLANSettings').onclick=showLan;
-$('camSendLAN').onclick=()=>{if(!camReport)return;if(lanSaved){lanInput.value=lanSaved.origin;lanKey.value=lanSaved.code;showLan();launchLAN()}else showLan()};
+$('camSendLAN').onclick=()=>{if(!camReport)return;if(lanSaved){lanInput.value=lanSaved.origin;lanKey.value=lanSaved.code;showLan();if(lanSaved.verified!==false)launchLAN()}else showLan()};
 $('lanForm').onsubmit=e=>{e.preventDefault();launchLAN()};
 function launchLAN(){
  if(!camReport||lanBusy)return;
  let origin;try{origin=lanTarget(lanInput.value)}catch(err){lanInfo.textContent=err.message;return}
  const code=lanKey.value.trim().toLowerCase();if(!/^[a-f0-9]{16}$/.test(code)){lanInfo.textContent='Digite os 16 caracteres do código que aparece no PC.';return}
+ if($('lanRemember').checked){
+  const verified=lanSaved?.origin===origin&&lanSaved?.code===code&&lanSaved.verified!==false;
+  try{localStorage.setItem('rocha-lan-device-v2',JSON.stringify({origin,code,verified}));lanSaved={origin,code,verified}}catch{}
+ }else{lanSaved=null;try{localStorage.removeItem('rocha-lan-device-v2')}catch{}}
  const payload=camReport;if(payload.length>1900000){lanInfo.textContent='Prévia acima do limite.';return}
  const nonce=crypto.randomUUID();let dest=null,done=false,timer;
  function stop(){lanBusy=false;clearTimeout(timer);window.removeEventListener('message',receive)}
@@ -695,9 +699,13 @@ function launchLAN(){
   if(d.type==='rocha-ready'&&!done){done=true;dest.postMessage({type:'rocha-payload',nonce,code,payload},origin);lanInfo.textContent='Telefone conectado ao receptor. Aguarde a confirmação do PC.'}
   if(d.type==='rocha-result'){lanInfo.textContent=String(d.text);bridgeMsg(String(d.text));stop();if(d.ok)try{
    sessionStorage.setItem('rocha-lan-host-v1',origin);sessionStorage.setItem('rocha-lan-pair-v1',code);
-   if($('lanRemember').checked){localStorage.setItem('rocha-lan-device-v2',JSON.stringify({origin,code}));lanSaved={origin,code}}
+   if($('lanRemember').checked){localStorage.setItem('rocha-lan-device-v2',JSON.stringify({origin,code,verified:true}));lanSaved={origin,code,verified:true}}
    else{localStorage.removeItem('rocha-lan-device-v2');lanSaved=null}
-  }catch{}}
+  }catch{}
+  else if(String(d.text)==='Codigo incorreto.'){
+   lanKey.value='';lanSaved=null;
+   try{localStorage.removeItem('rocha-lan-device-v2');sessionStorage.removeItem('rocha-lan-pair-v1')}catch{}
+  }}
  }
  lanBusy=true;window.addEventListener('message',receive);
  dest=window.open(origin+'/#'+nonce,'_blank');
