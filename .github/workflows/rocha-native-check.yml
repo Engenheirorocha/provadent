@@ -47,9 +47,9 @@ jobs:
           $hit = Get-MpThreatDetection | Where-Object { $_.InitialDetectionTime -ge $scanStart.AddSeconds(-5) -and (($_.Resources -join ' ') -like '*Rocha-CNC-Receber.exe*') }
           if ($hit) { throw 'Defender reported a detection for the compiled receiver' }
           Get-FileHash $exe -Algorithm SHA256
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: rocha-cnc-receiver-windows-evaluation
-          path: mach3-native/out/Rocha-CNC-Receber.exe
-          if-no-files-found: error
-          retention-days: 5
+      - name: Record Authenticode status without publishing an unsigned binary
+        shell: powershell
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE 'mach3-native\out\Rocha-CNC-Receber.exe'
+          Get-AuthenticodeSignature $exe | Format-List Status,StatusMessage
+          Write-Host 'Validation only. No executable artifact was published.'
