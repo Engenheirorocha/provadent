@@ -9,7 +9,7 @@ main{grid-template-columns:minmax(0,1fr);width:min(100%,950px)}header{max-width:
 <dialog id="recipeDialog"><div class="head"><h2>Receita geral / chapa</h2><button data-close="recipeDialog">Fechar</button></div><form id="recipeForm"><div class="fields" id="recipeFields"></div><p class="footnote">Parâmetros de planejamento, ainda não utilizados para gerar percursos. Dimensões da chapa e fresa só podem ser alteradas numa chapa vazia.</p><button class="primary" type="submit">Salvar receita</button></form></dialog>
 <dialog id="productDialog"><div class="head"><h2 id="productTitle">Cadastrar produto</h2><button data-close="productDialog">Fechar</button></div><form id="productForm"><div class="fields"><label class="wide">Nome<input id="pname" required maxlength="100" placeholder="Porta-condimentos"></label><label class="wide">Arquivo DXF (mm; ASCII)<input id="dxfFile" type="file" accept=".dxf"></label><label class="wide">Foto opcional<input id="photoFile" type="file" accept="image/*"></label></div><p id="productInfo" class="muted">Importe contornos fechados. Círculos internos de 2 mm até 3 mm mais a tolerância representam centros de furação na prévia; o diâmetro da fresa vem da receita.</p><div id="productPreview"></div><p class="warning" id="productError"></p><div class="actions"><button class="primary" type="submit">Salvar produto</button><button class="danger" id="deleteProduct" type="button">Excluir produto</button></div></form></dialog>
 <dialog id="previewDialog"><div class="head"><h2>Prévia da ordem</h2><button data-close="previewDialog">Fechar</button></div><div id="previewText"></div><p class="warning">Esta é uma prévia geométrica, não um percurso CAM. Não executar na CNC.</p></dialog>
-<dialog id="camDialog"><div class="head"><h2>Teste de percurso · sem executar</h2><button data-close="camDialog">Fechar</button></div><p class="warning">SOMENTE PRÉVIA GRÁFICA. No Mach3, abra em Load G-Code com os acionamentos desabilitados. Não aperte Cycle Start. O arquivo contém movimentos e não está liberado para usinagem.</p><p id="camResult" role="status"></p><svg id="camBoard" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Centro da fresa em verde e centros de furação em amarelo"></svg><p class="footnote">Verde: centro da fresa sobre a linha original. Amarelo: centros dos furos. X fica negativo para dentro da chapa; Y cresce para cima. Zero XY: 10 mm abaixo do canto inferior direito. Z zero: topo do MDF.</p><label for="camCode" class="muted">Código de prévia (não executar)</label><textarea id="camCode" readonly spellcheck="false"></textarea><div class="actions"><button class="primary" id="camSendMach" disabled>Enviar prévia ao Mach3</button><button id="camSendLAN" type="button" disabled>Enviar ao PC pela rede</button><button id="camSave" disabled>Baixar .tap para prévia</button></div><p id="machBridgeInfo" class="footnote" role="status" aria-live="polite">No PC da CNC, abra o conector de teste antes de enviar. O botão só carrega a prévia.</p></dialog><dialog id="cloudDialog"><div class="head"><h2>Catálogo na nuvem</h2><button data-close="cloudDialog">Fechar</button></div><p>Só o catálogo sincroniza. A chapa, as peças na chapa e a receita continuam neste navegador.</p>
+<dialog id="camDialog"><div class="head"><h2>Teste de percurso · sem executar</h2><button data-close="camDialog">Fechar</button></div><p class="warning">SOMENTE PRÉVIA GRÁFICA. No Mach3, abra em Load G-Code com os acionamentos desabilitados. Não aperte Cycle Start. O arquivo contém movimentos e não está liberado para usinagem.</p><p id="camResult" role="status"></p><svg id="camBoard" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Centro da fresa em verde e centros de furação em amarelo"></svg><p class="footnote">Verde: centro da fresa sobre a linha original. Amarelo: centros dos furos. X fica negativo para dentro da chapa; Y cresce para cima. Zero XY: 10 mm abaixo do canto inferior direito. Z zero: topo do MDF.</p><label for="camCode" class="muted">Código de prévia (não executar)</label><textarea id="camCode" readonly spellcheck="false"></textarea><div class="actions"><button class="primary" id="camSendMach" disabled>Enviar prévia ao Mach3</button><button id="camSendLAN" type="button" disabled>Enviar ao PC pela rede</button><button id="camLANSettings" type="button">Configurar PC</button><button id="camSave" disabled>Baixar .tap para prévia</button></div><p id="machBridgeInfo" class="footnote" role="status" aria-live="polite">No PC da CNC, abra o conector de teste antes de enviar. O botão só carrega a prévia.</p></dialog><dialog id="cloudDialog"><div class="head"><h2>Catálogo na nuvem</h2><button data-close="cloudDialog">Fechar</button></div><p>Só o catálogo sincroniza. A chapa, as peças na chapa e a receita continuam neste navegador.</p>
 <form id="cloudAuthForm"><label>E-mail do Supabase<input id="cloudEmail" type="email" autocomplete="email" required></label><label>Senha do catálogo<input id="cloudPassword" type="password" autocomplete="current-password" minlength="8" required></label><label><input id="cloudKeep" type="checkbox" style="width:auto"> Manter conectado neste aparelho (só em aparelho pessoal)</label>
 <div class="actions"><button class="primary" id="cloudLogin" type="submit">Entrar</button><button id="cloudSignup" type="submit">Criar acesso</button></div>
 <small>No primeiro acesso, use o e-mail da sua conta do Supabase. Se receber uma confirmação, confirme e volte aqui para entrar. Use o mesmo login no PC e no celular.</small></form>
@@ -17,7 +17,7 @@ main{grid-template-columns:minmax(0,1fr);width:min(100%,950px)}header{max-width:
 <div class="toolbar"><button id="copyV4">Copiar catálogo da versão anterior</button><button id="catalogImport">Importar catálogo de um backup</button><input type="file" accept=".json" id="catalogFile" hidden></div>
 <p class="footnote">Ao entrar, o catálogo local é enviado automaticamente. Editar atualiza a mesma peça, com histórico. A chapa não sincroniza.</p>
 <p id="cloudFeedback" role="status" aria-live="polite"></p></dialog>
-<dialog id="lanDialog"><div class="head"><h2>Enviar ao PC pela rede</h2><button data-close="lanDialog" type="button">Fechar</button></div><p>Abra o Receptor Rocha CNC no PC. Use o celular na mesma rede privada. Esta ação só envia a prévia; não inicia a máquina.</p><form id="lanForm"><div class="fields"><label class="wide">Endereço mostrado no PC<input id="lanAddress" placeholder="http://192.168.0.10:37873" autocomplete="off" spellcheck="false" required></label><label class="wide">Código mostrado no PC<input id="lanPair" autocomplete="off" spellcheck="false" required maxlength="16"></label></div><p id="lanMessage" role="status"></p><button class="primary" type="submit">Conectar e enviar prévia</button></form></dialog><script>
+<dialog id="lanDialog"><div class="head"><h2>Enviar ao PC pela rede</h2><button data-close="lanDialog" type="button">Fechar</button></div><p>Abra o Receptor Rocha CNC no PC. Use o celular na mesma rede privada. Esta ação só envia a prévia; não inicia a máquina.</p><form id="lanForm"><div class="fields"><label class="wide">Endereço mostrado no PC<input id="lanAddress" placeholder="http://192.168.0.10:37873" autocomplete="off" spellcheck="false" required></label><label class="wide">Código mostrado no PC<input id="lanPair" autocomplete="off" spellcheck="false" required maxlength="16"></label></div><label><input id="lanRemember" type="checkbox" checked> Lembrar este PC neste aparelho pessoal</label><p id="lanMessage" role="status"></p><button type="button" id="lanForget">Esquecer este PC</button><button class="primary" type="submit">Conectar e enviar prévia</button></form></dialog><script>
 'use strict';
 const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg', KEY='rocha-cnc-v06-previa-lote';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9), clone=x=>JSON.parse(JSON.stringify(x));
@@ -670,27 +670,36 @@ $('camSendMach').onclick=async()=>{
 
 
 const lanInput=$('lanAddress'),lanKey=$('lanPair'),lanInfo=$('lanMessage');
-try{lanInput.value=sessionStorage.getItem('rocha-lan-host-v1')||'';lanKey.value=sessionStorage.getItem('rocha-lan-pair-v1')||''}catch{}
+let lanSaved=null,lanBusy=false;
+try{lanSaved=JSON.parse(localStorage.getItem('rocha-lan-device-v2')||'null');lanInput.value=lanSaved?.origin||sessionStorage.getItem('rocha-lan-host-v1')||'';lanKey.value=lanSaved?.code||sessionStorage.getItem('rocha-lan-pair-v1')||''}catch{}
+$('lanForget').onclick=()=>{lanSaved=null;lanInput.value='';lanKey.value='';try{localStorage.removeItem('rocha-lan-device-v2');sessionStorage.removeItem('rocha-lan-host-v1');sessionStorage.removeItem('rocha-lan-pair-v1')}catch{}lanInfo.textContent='PC esquecido neste celular.'};
 function lanTarget(x){
  let u;try{const v=x.trim();u=new URL(v.includes('://')?v:'http://'+v)}catch{throw Error('Use o endereço que aparece no PC.')}
  const b=u.hostname.split('.').map(Number),ok=b.length===4&&(b[0]===10||b[0]===172&&b[1]>=16&&b[1]<=31||b[0]===192&&b[1]===168);
  if(!ok||u.protocol!=='http:'||u.port!=='37873'||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw Error('Use o endereço local completo que aparece no PC, com a porta 37873.');
  return u.origin;
 }
-$('camSendLAN').onclick=()=>{if(!camReport)return;lanInfo.textContent='';$('lanDialog').showModal()};
-$('lanForm').onsubmit=e=>{
- e.preventDefault();if(!camReport)return;
+function showLan(){lanInfo.textContent='';if(!$('lanDialog').open)$('lanDialog').showModal()}
+$('camLANSettings').onclick=showLan;
+$('camSendLAN').onclick=()=>{if(!camReport)return;if(lanSaved){lanInput.value=lanSaved.origin;lanKey.value=lanSaved.code;showLan();launchLAN()}else showLan()};
+$('lanForm').onsubmit=e=>{e.preventDefault();launchLAN()};
+function launchLAN(){
+ if(!camReport||lanBusy)return;
  let origin;try{origin=lanTarget(lanInput.value)}catch(err){lanInfo.textContent=err.message;return}
  const code=lanKey.value.trim().toLowerCase();if(!/^[a-f0-9]{16}$/.test(code)){lanInfo.textContent='Digite os 16 caracteres do código que aparece no PC.';return}
  const payload=camReport;if(payload.length>1900000){lanInfo.textContent='Prévia acima do limite.';return}
  const nonce=crypto.randomUUID();let dest=null,done=false,timer;
- function stop(){clearTimeout(timer);window.removeEventListener('message',receive)}
+ function stop(){lanBusy=false;clearTimeout(timer);window.removeEventListener('message',receive)}
  function receive(event){
   const d=event.data;if(event.source!==dest||event.origin!==origin||d?.nonce!==nonce)return;
   if(d.type==='rocha-ready'&&!done){done=true;dest.postMessage({type:'rocha-payload',nonce,code,payload},origin);lanInfo.textContent='Telefone conectado ao receptor. Aguarde a confirmação do PC.'}
-  if(d.type==='rocha-result'){lanInfo.textContent=String(d.text);bridgeMsg(String(d.text));stop();if(d.ok)try{sessionStorage.setItem('rocha-lan-host-v1',origin);sessionStorage.setItem('rocha-lan-pair-v1',code)}catch{}}
+  if(d.type==='rocha-result'){lanInfo.textContent=String(d.text);bridgeMsg(String(d.text));stop();if(d.ok)try{
+   sessionStorage.setItem('rocha-lan-host-v1',origin);sessionStorage.setItem('rocha-lan-pair-v1',code);
+   if($('lanRemember').checked){localStorage.setItem('rocha-lan-device-v2',JSON.stringify({origin,code}));lanSaved={origin,code}}
+   else{localStorage.removeItem('rocha-lan-device-v2');lanSaved=null}
+  }catch{}}
  }
- window.addEventListener('message',receive);
+ lanBusy=true;window.addEventListener('message',receive);
  dest=window.open(origin+'/#'+nonce,'_blank');
  if(!dest){stop();lanInfo.textContent='O navegador não abriu a janela. Use o Chrome normal ou abra o endereço local e selecione a prévia baixada.';return}
  lanInfo.textContent='Aguardando o receptor no PC…';timer=setTimeout(()=>{stop();lanInfo.textContent='Não houve confirmação. Confira a janela do PC antes de reenviar.'},25000)
