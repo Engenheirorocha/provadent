@@ -1,0 +1,32 @@
+{
+  "id": "./rocha-cnc-envio-mach3.html",
+  "name": "Rocha CNC",
+  "short_name": "Rocha CNC",
+  "description": "Catálogo, planejamento de chapas e prévia Mach3.",
+  "lang": "pt-BR",
+  "start_url": "./rocha-cnc-envio-mach3.html",
+  "scope": "./rocha-cnc-envio-mach3.html",
+  "display": "standalone",
+  "theme_color": "#10151c",
+  "background_color": "#10151c",
+  "icons": [
+    {
+      "src": "./rocha-cnc-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "./rocha-cnc-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "./rocha-cnc-maskable.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
+  ]
+}
