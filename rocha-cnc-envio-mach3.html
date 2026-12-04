@@ -460,7 +460,7 @@ $('board').setAttribute('aria-label','Chapa de planejamento, origem visual super
 let machBridgeDir=null,machBridgeBusy=false;
 const bridgeMsg=s=>$('machBridgeInfo').textContent=s;
 async function verifyBridge(dir){
- if(dir.name!=='Rocha CNC - Envio')throw Error('Escolha somente a pasta Rocha CNC - Envio, dentro de Documentos.');
+ if(dir.name!=='Rocha CNC - Envio')throw Error('Escolha a pasta Rocha CNC - Envio indicada na janela do conector.');
  let mark;
  try{mark=await (await dir.getFileHandle('ROCHA-CONECTOR-ABERTO.txt')).getFile()}catch{throw Error('Conector não encontrado. Abra Abrir-Conector.cmd no PC e tente de novo.')}
  if((await mark.text()).trim()!=='ROCHA-MACH3-PREVIA-1'||Date.now()-mark.lastModified>12000)throw Error('O conector não está respondendo. Confira se a janela dele está aberta.');
