@@ -26,6 +26,7 @@ internal static class Program {
 }
 internal static class Tap {
  internal const string Head="(ROCHA CNC - USINAGEM - SPINDLE LIGA)";
+ internal const string SafeRevision="(ROCHA CNC Z SEGURO R2)";
  static readonly CultureInfo IC=CultureInfo.InvariantCulture;
  const string N=@"-?[0-9]{1,4}\.[0-9]{4}", XY="X"+N+" Y"+N, Z="Z"+N, F=@" F[0-9]{1,5}\.[0-9]";
  static readonly Regex Move=new Regex("^(?:G0 (?:"+XY+"|"+Z+")|G1 (?:"+XY+"|"+Z+")"+F+"|G[23] "+XY+" I"+N+" J"+N+F+")$",RegexOptions.CultureInvariant);
@@ -35,7 +36,7 @@ internal static class Tap {
  internal static bool Valid(string raw) {
   if(raw==null || raw.Length<250 || raw.Length>500000) return false;
   var lines=raw.Replace("\r\n","\n").Split('\n');
-  if(lines.Length>30000 || lines[0]!=Head) return false;
+  if(lines.Length>30000 || lines[0]!=Head || !lines.Contains(SafeRevision,StringComparer.Ordinal)) return false;
   var cmd=new List<string>();
   foreach(string l in lines) {
    if(l.Length>200 || l.Any(c=>c<32||c>126)) return false;
@@ -45,13 +46,14 @@ internal static class Tap {
    ||cmd[5]!="S18000 M03"||cmd[6]!="G04 P7"||cmd[cmd.Count-3]!=cmd[4]||cmd[cmd.Count-2]!="M05"||cmd[cmd.Count-1]!="M30") return false;
   var lift=Double.Parse(cmd[4].Substring(4),IC);
   if(lift<=0||lift>100) return false;
-  bool xy=false,atSafe=true;
+  bool xy=false,atSafe=true,exact=true;
   for(int i=7;i<cmd.Count-3;i++){
    string l=cmd[i];
-   if(l=="G61"||l=="G64")continue;
+   if(l=="G61"){exact=true;continue;}
+   if(l=="G64"){exact=false;atSafe=false;continue;}
    if(!Move.IsMatch(l))return false;
-   if(l.StartsWith("G0 Z",StringComparison.Ordinal)) {if(l!=cmd[4])return false;atSafe=true;}
-   if(l.StartsWith("G0 X",StringComparison.Ordinal)&&!atSafe)return false;
+   if(l.StartsWith("G0 Z",StringComparison.Ordinal)) {if(l!=cmd[4])return false;atSafe=exact;}
+   if(l.StartsWith("G0 X",StringComparison.Ordinal)&&(!atSafe||!exact))return false;
    if(l.StartsWith("G1 Z",StringComparison.Ordinal))atSafe=false;
    if(l.Contains(" X"))xy=true;
    foreach(Match m in Number.Matches(l)){
@@ -73,8 +75,13 @@ internal static class Tap {
   return String.Join("\r\n",lines);
  }
  internal static bool SelfTest(){
-  const string sample=Head+"\r\n(ZERO NA QUINA INFERIOR DIREITA. PROGRAMA PARA VALIDACAO UNITARIA, NAO EXECUTAR.)\r\n(CENTRO DA FRESA)\r\nG21 G17 G90 G94 G40 G80\r\nG91.1\r\nG61\r\nM05\r\nG0 Z20.3200\r\nS18000 M03\r\nG04 P7\r\nG0 X-800.0000 Y1200.0000\r\nG1 Z-5.0000 F300.0\r\nG1 X-799.0000 Y1200.0000 F900.0\r\nG0 Z20.3200\r\nM05\r\nM30\r\n";
-  return Valid(sample)&&ForProfile(sample,true).Contains("\r\nG04 P7000\r\n")&&ForProfile(sample,false)==sample
+  const string sample=Head+"\r\n"+SafeRevision+"\r\n(ZERO NA QUINA INFERIOR DIREITA. PROGRAMA PARA VALIDACAO UNITARIA, NAO EXECUTAR.)\r\n(CENTRO DA FRESA)\r\nG21 G17 G90 G94 G40 G80\r\nG91.1\r\nG61\r\nM05\r\nG0 Z20.3200\r\nS18000 M03\r\nG04 P7\r\nG0 X-800.0000 Y1200.0000\r\nG1 Z-5.0000 F300.0\r\nG1 X-799.0000 Y1200.0000 F900.0\r\nG0 Z20.3200\r\nM05\r\nM30\r\n";
+  const string retract="\r\nG0 Z20.3200\r\nM05\r\nM30\r\n";
+  const string next="\r\n(PECA 2)\r\nG61\r\nG0 Z20.3200\r\nG0 X-700.0000 Y1200.0000\r\nG1 Z-3.0000 F300.0\r\nG0 Z20.3200\r\n(PECA 3)\r\nG0 X-600.0000 Y1200.0000\r\nG1 Z-3.0000 F300.0";
+  var multiple=sample.Replace(retract,next+retract);
+  return Valid(multiple)&&!Valid(multiple.Replace("(PECA 2)\r\nG61\r\nG0 Z20.3200","(PECA 2)\r\nG61"))
+   &&!Valid(multiple.Replace("(PECA 2)\r\nG61","(PECA 2)\r\nG64"))&&!Valid(sample.Replace(SafeRevision,"(REVISAO ANTERIOR)"))
+   &&Valid(sample)&&ForProfile(sample,true).Contains("\r\nG04 P7000\r\n")&&ForProfile(sample,false)==sample
   &&!Valid(sample.Replace("G04 P7","G04 P7000"))&&!Valid(sample.Replace("G1 Z-5.0000 F300.0","M98 P3"))
   &&!Valid(sample.Replace("X-800.0000","X800.0000"))&&!Valid(sample.Replace("G1 X-799.0000 Y1200.0000 F900.0","G0 X-799.0000 Y1200.0000"))
   &&!Valid(sample.Replace("G0 Z20.3200","G0 Z-20.3200"));
