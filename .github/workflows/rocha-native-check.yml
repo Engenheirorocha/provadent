@@ -35,14 +35,17 @@ jobs:
           try { Set-MpPreference -DisableRealtimeMonitoring $false -ErrorAction Stop } catch { Write-Warning $_.Exception.Message }
           $mp = Get-MpComputerStatus
           $mp | Format-List AntivirusEnabled,RealTimeProtectionEnabled,AMRunningMode
-          if (!$mp.AntivirusEnabled -or !$mp.RealTimeProtectionEnabled) { throw 'Defender not active; cannot clear the release gate' }
+          if (!$mp.AntivirusEnabled -or $mp.AMRunningMode -ne 'Normal') { throw 'Defender antivirus engine not active; cannot scan' }
           Update-MpSignature
           $exe = Join-Path $env:GITHUB_WORKSPACE 'mach3-native\out\Rocha-CNC-Receber.exe'
           $platform = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform" -Directory | Sort-Object Name -Descending | Select-Object -First 1
           if (!$platform) { throw 'Defender command-line scanner not found' }
           $scanner = Join-Path $platform.FullName 'MpCmdRun.exe'
+          $scanStart = Get-Date
           $scan = Start-Process -FilePath $scanner -ArgumentList ('-Scan -ScanType 3 -File "'+$exe+'"') -Wait -PassThru -NoNewWindow
           if ($scan.ExitCode -ne 0 -or !(Test-Path $exe)) { throw 'Defender scan did not pass; no artifact will be published' }
+          $hit = Get-MpThreatDetection | Where-Object { $_.InitialDetectionTime -ge $scanStart.AddSeconds(-5) -and (($_.Resources -join ' ') -like '*Rocha-CNC-Receber.exe*') }
+          if ($hit) { throw 'Defender reported a detection for the compiled receiver' }
           Get-FileHash $exe -Algorithm SHA256
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
