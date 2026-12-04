@@ -1,6 +1,26 @@
 -- Optional receiving endpoint; never triggers Mach3 or runs G-code.
 -- Ship only after regression and review. Existing sending/preview paths unchanged.
 begin;
+-- Opt-in is distinct from the original metadata-only device scope.
+alter table public.rocha_mach3_test_device
+  add column load_secret_hash bytea;
+alter table public.rocha_mach3_test_device
+  add constraint rocha_mach3_load_hash_length check (load_secret_hash is null or octet_length(load_secret_hash)=32);
+
+create function public.rocha_mach3_allow_test_load()
+returns boolean language plpgsql volatile security definer set search_path=pg_catalog
+as $
+declare u uuid := auth.uid();
+begin
+  if u is null then raise exception 'Login required' using errcode='28000'; end if;
+  update public.rocha_mach3_test_device d set load_secret_hash=d.secret_hash
+    where d.owner_id=u and d.expires_at>clock_timestamp();
+  return found;
+end;
+$;
+revoke all on function public.rocha_mach3_allow_test_load() from public, anon, authenticated;
+grant execute on function public.rocha_mach3_allow_test_load() to authenticated;
+
 create function public.rocha_mach3_valid_tap_v2(tap text)
 returns boolean language plpgsql immutable set search_path=pg_catalog
 as $$
@@ -69,7 +89,9 @@ begin
   select t.tap into tap_content
     from public.rocha_mach3_test_device d join public.rocha_cnc_transfer t on t.owner_id=d.owner_id
     where d.secret_hash=sha256(convert_to(device_secret,'UTF8'))
+      and d.load_secret_hash=d.secret_hash
       and t.job_id=requested_job;
+  if not found then return 'ROCHA-MACH3-RECEIVE-V1:BLOCKED'; end if;
   if not public.rocha_mach3_valid_tap_v2(tap_content) then
     return 'ROCHA-MACH3-RECEIVE-V1:BLOCKED';
   end if;
