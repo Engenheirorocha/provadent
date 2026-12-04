@@ -1,0 +1,49 @@
+' Mach3 paired test. Paste only into the Mach3 editor, not Windows Script Host.
+' Uses an expiring, owner-scoped test code. It is not stored.
+' The request reads only a pending job ID and never loads or runs G-code.
+Dim pedido, codigo, resposta, padrao, prefixo, etapa, msg
+codigo = Trim(InputBox("Cole aqui o codigo temporario gerado na sua conta Rocha CNC.", "Parear Mach3 - teste", ""))
+If Len(codigo) = 0 Then
+    Message("ROCHA CNC: teste cancelado")
+ElseIf Len(codigo) <> 64 Or codigo Like "*[!0-9a-f]*" Then
+    Message("ROCHA CNC: codigo invalido")
+Else
+    On Error Resume Next
+    etapa = "iniciar HTTPS"
+    Set pedido = CreateObject("MSXML2.ServerXMLHTTP.6.0")
+    If Err.Number = 0 Then
+        pedido.setTimeouts 2000, 3000, 3000, 4000
+        pedido.setOption 2, 0
+        If Err.Number = 0 Then
+            etapa = "consultar lote"
+            pedido.Open "POST", "https://etwytmohjfxscivljsph.supabase.co/rest/v1/rpc/rocha_mach3_probe_test", False
+            pedido.setRequestHeader "apikey", "sb_publishable_7TCpjm72A96iNt9Je61t5w_S7YJW50n"
+            pedido.setRequestHeader "Content-Type", "application/json"
+            pedido.setRequestHeader "Accept", "application/json"
+            If Err.Number = 0 Then pedido.Send "{""device_secret"":""" & codigo & """}"
+            codigo = ""
+        End If
+    End If
+    If Err.Number <> 0 Then
+        Message("ROCHA CNC: falha ao " & etapa & " (" & Hex(Err.Number) & ")")
+    ElseIf pedido.Status <> 200 Then
+        Message("ROCHA CNC: pareamento nao confirmado (HTTP " & pedido.Status & ")")
+    Else
+        resposta = Trim(pedido.responseText)
+        prefixo = Chr(34) & "ROCHA-MACH3-PROBE-V1:"
+        Set padrao = CreateObject("VBScript.RegExp")
+        If Err.Number <> 0 Then
+            Message("ROCHA CNC: nao foi possivel validar a resposta")
+        Else
+            padrao.Pattern = "^" & prefixo & "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}" & Chr(34) & "$"
+            If resposta = prefixo & "EMPTY" & Chr(34) Then
+                Message("ROCHA CNC: PC pareado, sem envio novo")
+            ElseIf padrao.Test(resposta) Then
+                msg = Mid(resposta, Len(prefixo) + 1, 8)
+                Message("ROCHA CNC: lote " & msg & " localizado; nada carregado")
+            Else
+                Message("ROCHA CNC: resposta inesperada; nada carregado")
+            End If
+        End If
+    End If
+End If
