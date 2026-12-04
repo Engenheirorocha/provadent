@@ -2,7 +2,7 @@ name: Check Store packaging for Rocha CNC
 on:
   push:
     branches: [rocha-cnc-conector-nativo-validacao]
-    paths: [mach3-native/AppxManifest.validation.xml, .github/workflows/rocha-store-package-check.yml]
+    paths: [mach3-native/Receiver.cs, mach3-native/AppxManifest.validation.xml, .github/workflows/rocha-store-package-check.yml]
 permissions:
   contents: read
 jobs:
