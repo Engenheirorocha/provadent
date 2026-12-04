@@ -1,0 +1,118 @@
+' Staging only. Do not install before the receiving RPC is enabled and tested.
+' Load only: no button emulation, no motion commands, no Cycle Start.
+Function SafeToLoad()
+    On Error Resume Next
+    SafeToLoad = False
+    Dim idle, moving, loading, starting, paused, change, dwell, cw, ccw
+    idle = GetOEMLED(803)
+    moving = IsMoving()
+    loading = IsLoading()
+    starting = GetOEMLED(804)
+    paused = GetOEMLED(805)
+    change = GetOEMLED(806)
+    dwell = GetOEMLED(813)
+    cw = GetOEMLED(164)
+    ccw = GetOEMLED(165)
+    If Err.Number <> 0 Then Exit Function
+    SafeToLoad = (idle <> 0 And moving = 0 And loading = 0 And starting = 0 And paused = 0 And change = 0 And dwell = 0 And cw = 0 And ccw = 0)
+End Function
+
+Function FetchMessage(endpoint, body)
+    On Error Resume Next
+    FetchMessage = ""
+    Dim h
+    Set h = CreateObject("MSXML2.ServerXMLHTTP.6.0")
+    If Err.Number <> 0 Then Exit Function
+    h.setTimeouts 2000, 3000, 3000, 4000
+    h.setOption 2, 0
+    h.Open "POST", "https://etwytmohjfxscivljsph.supabase.co/rest/v1/rpc/" & endpoint, False
+    h.setRequestHeader "apikey", "sb_publishable_7TCpjm72A96iNt9Je61t5w_S7YJW50n"
+    h.setRequestHeader "Content-Type", "application/json"
+    h.setRequestHeader "Accept", "application/json"
+    If Err.Number <> 0 Then Exit Function
+    h.Send body
+    If Err.Number <> 0 Then Exit Function
+    If h.Status <> 200 Then Exit Function
+    FetchMessage = Trim(h.responseText)
+End Function
+
+Function Matches(value, pattern)
+    On Error Resume Next
+    Matches = False
+    Dim re
+    Set re = CreateObject("VBScript.RegExp")
+    If Err.Number <> 0 Then Exit Function
+    re.Pattern = pattern
+    If Err.Number <> 0 Then Exit Function
+    Matches = re.Test(value)
+End Function
+
+Sub Main()
+    Dim localCode, job, body, msg, prefix, fmt, data
+    Dim fs, folder, fileName, doc, element, stream, size
+    If Not SafeToLoad() Then
+        Message("ROCHA CNC: confirme que o Mach3 esta parado antes de carregar")
+        Exit Sub
+    End If
+    localCode = Trim(InputBox("Cole apenas o codigo privado de teste Rocha CNC.", "Receber do celular - teste", ""))
+    If Len(localCode) = 0 Then Exit Sub
+    If Not Matches(localCode, "^[0-9a-f]{64}$") Then
+        Message("ROCHA CNC: codigo invalido")
+        Exit Sub
+    End If
+    body = "{""device_secret"":""" & localCode & """}"
+    msg = FetchMessage("rocha_mach3_probe_test", body)
+    prefix = Chr(34) & "ROCHA-MACH3-PROBE-V1:"
+    fmt = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+    If msg = prefix & "EMPTY" & Chr(34) Then
+        Message("ROCHA CNC: sem envio novo")
+        Exit Sub
+    End If
+    If Not Matches(msg, "^" & prefix & fmt & Chr(34) & "$") Then
+        Message("ROCHA CNC: nao conseguiu localizar o lote")
+        Exit Sub
+    End If
+    job = Mid(msg, Len(prefix) + 1, 36)
+    body = "{""device_secret"":""" & localCode & """,""requested_job"":""" & job & """}"
+    msg = FetchMessage("rocha_mach3_receive_test", body)
+    localCode = ""
+    body = ""
+    If msg = Chr(34) & "ROCHA-MACH3-RECEIVE-V1:BLOCKED" & Chr(34) Then
+        Message("ROCHA CNC: percurso recusado; nenhum arquivo carregado")
+        Exit Sub
+    End If
+    prefix = Chr(34) & "ROCHA-MACH3-RECEIVE-V1:" & job & ":"
+    If Left(msg, Len(prefix)) <> prefix Or Right(msg, 1) <> Chr(34) Then
+        Message("ROCHA CNC: esse lote nao esta mais disponivel")
+        Exit Sub
+    End If
+    size = Len(msg) - Len(prefix) - 1
+    If size < 500 Or size > 1000000 Or (size Mod 2) <> 0 Then Exit Sub
+    data = Mid(msg, Len(prefix) + 1, size)
+    If Not Matches(data, "^[0-9a-f]+$") Then Exit Sub
+
+    On Error Resume Next
+    Set fs = CreateObject("Scripting.FileSystemObject")
+    Set folder = fs.GetSpecialFolder(2)
+    fileName = fs.BuildPath(folder.Path, "Rocha-" & Left(job, 8) & "-" & fs.GetTempName & ".tap")
+    Set doc = CreateObject("MSXML2.DOMDocument.6.0")
+    Set element = doc.createElement("tap")
+    element.dataType = "bin.hex"
+    element.text = data
+    Set stream = CreateObject("ADODB.Stream")
+    stream.Type = 1
+    stream.Open
+    If Err.Number = 0 Then stream.Write element.nodeTypedValue
+    If Err.Number = 0 Then stream.SaveToFile fileName, 1
+    If Err.Number = 0 Then stream.Close
+    If Err.Number <> 0 Then
+        Message("ROCHA CNC: nao conseguiu salvar o arquivo temporario")
+        Exit Sub
+    End If
+    On Error GoTo 0
+    If Not SafeToLoad() Then
+        Message("ROCHA CNC: Mach3 ocupado; nenhum arquivo carregado")
+        Exit Sub
+    End If
+    LoadFile(fileName)
+End Sub
