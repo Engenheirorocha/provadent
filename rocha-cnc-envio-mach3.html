@@ -169,6 +169,72 @@ function repeatRowPlan(items,r,g,m){
  const dy=r.height-m-Math.max(...all.map(q=>q.b.maxY+q.pad));
  return best.plan.map(p=>({...p,x:p.x+dx,y:p.y+dy}));
 }
+function repeatRowPlanAxis(items,r,g,m){
+ if(!items.length||items.length>100)return null;
+ const part=items[0].part, identity=JSON.stringify(part);
+ if(items.some(p=>p.status!=='pending'||JSON.stringify(p.part)!==identity))return null;
+ const grids=[ [0,180], [180,0], [90,270], [270,90] ];
+ let best=null;
+ for(const pair of grids){
+  const shapes=pair.map(rot=>nestShape({part,rot,x:0,y:0})),pad=Math.max(shapes[0].pad,shapes[1].pad);
+  const w=Math.max(...shapes.map(s=>s.b.w))+2*pad,stepX=w+g+.008;
+ for(const shift of [0,12,-12,24,-24,w/4,-w/4,w/2,-w/2]){
+ const cols=Math.floor((r.width-2*m+g+.008-Math.abs(shift))/stepX);
+  if(cols<1)continue;
+  const x0=(r.width-((cols-1)*stepX+w))/2;
+  const rows=[];
+  for(let j=0;j<Math.ceil(items.length/cols);j++){
+   const s=shapes[j%2],offsetX=x0+pad-s.b.minX+(j%2?shift/2:-shift/2);
+   let lo=rows.length?rows.at(-1).top+.01:m,hi=lo;
+   const pos=y=>({part,rot:pair[j%2],x:offsetX,y:y+pad-s.b.minY});
+   const fits=y=>{const p=pos(y),b=nestShape(p);return rows.every(q=>!nestOverlap(b,q.shape,g)&&(cols===1||(!nestOverlap(b,q.shape,g,stepX)&&!nestOverlap(b,q.shape,g,-stepX))))};
+   while(hi<=r.height&& !fits(hi))hi+=8;
+   if(hi>r.height)break;
+   if(hi>lo){for(let k=0;k<15;k++){const mid=(lo+hi)/2;if(fits(mid))hi=mid;else lo=mid}hi+=.004}
+   const p=pos(hi),b=nestShape(p);
+   if(!fits(hi)||!nestWithin(b,r,m))break;
+   rows.push({top:hi,position:p,shape:b});
+  }
+  if(rows.length*cols<items.length)continue;
+  const plan=items.map((p,i)=>{const t=rows[Math.floor(i/cols)].position;return {...p,rot:t.rot,x:t.x+(i%cols)*stepX,y:t.y}});
+  const b=plan.map(nestShape);if(b.some((q,i)=>!nestWithin(q,r,m)||b.slice(0,i).some(s=>nestOverlap(q,s,g))))continue;
+  const use=Math.max(...b.map(s=>s.b.maxY+s.pad));
+  if(!best||use<best.use)best={plan,use,cols,rows:rows.length};
+ }}
+ if(!best)return null;
+ const all=best.plan.map(nestShape);
+ const dx=r.width-m-Math.max(...all.map(q=>q.b.maxX+q.pad));
+ const dy=r.height-m-Math.max(...all.map(q=>q.b.maxY+q.pad));
+ return best.plan.map(p=>({...p,x:p.x+dx,y:p.y+dy}));
+}
+
+/* Compactação adicional somente de lotes homogêneos inteiramente pendentes.
+   O encaixe convencional e a rotina antiga permanecem como alternativas. */
+function repeatRowPlanFlexible(items,r,g,m){
+ if(!items.length||items.length>100)return null;
+ const part=items[0].part,identity=JSON.stringify(part);
+ if(items.some(p=>p.status!=='pending'||JSON.stringify(p.part)!==identity))return null;
+ const legacy=repeatRowPlan(items,r,g,m);
+ const cut=cutWindow(r),usable={...r,width:r.width-cut.left,height:r.height-cut.top};
+ function checked(plan){
+  if(!plan||plan.length!==items.length)return null;
+  if(plan.some((p,i)=>p.id!==items[i].id||p.status!=='pending'||![0,90,180,270].includes(p.rot)||!Number.isFinite(p.x)||!Number.isFinite(p.y)))return null;
+  let b=plan.map(nestShape);
+  const dx=r.width-m-Math.max(...b.map(q=>q.b.maxX+q.pad)),dy=r.height-m-Math.max(...b.map(q=>q.b.maxY+q.pad));
+  const result=plan.map(p=>({...p,x:p.x+dx,y:p.y+dy}));
+  b=result.map(nestShape);
+  if(b.some((q,i)=>!nestWithin(q,r,m)||q.b.minX-q.pad<cut.left+m-NEST_EPS||q.b.minY-q.pad<cut.top+m-NEST_EPS||b.slice(0,i).some(s=>nestOverlap(q,s,g))))return null;
+  return result;
+ }
+ const original=checked(legacy);if(original)return original;
+ if(nestPoly(part).pts.length>200||usable.width<=2*m||usable.height<=2*m)return null;
+ const horizontal=checked(repeatRowPlanAxis(items,usable,g,m));
+ const verticalPlan=repeatRowPlanAxis(items,{...usable,width:usable.height,height:usable.width},g,m);
+ const vertical=checked(verticalPlan?.map(p=>({...p,x:usable.width-p.y-(p.rot%180===0?p.part.h:p.part.w),y:p.x,rot:(p.rot+90)%360})));
+ const area=plan=>{const b=plan.map(nestShape);return (Math.max(...b.map(q=>q.b.maxX+q.pad))-Math.min(...b.map(q=>q.b.minX-q.pad)))*(Math.max(...b.map(q=>q.b.maxY+q.pad))-Math.min(...b.map(q=>q.b.minY-q.pad)))};
+ if(horizontal&&vertical)return area(horizontal)<=area(vertical)?horizontal:vertical;
+ return horizontal||vertical||null;
+}
 function place(part,existing){
  const r=state.recipe,g=clearance(),m=border(),placed=existing.map(nestShape);let best=null;
  const cut=cutWindow(r),grid=cut.left||cut.top?null:compactGrid(part,existing,r,m,g,placed);if(grid)return grid;
@@ -203,9 +269,10 @@ if(state.pieces.length+batch.length>250){say('Limite do protótipo: 250 peças p
 function fit(base,items){let result=base.slice();for(const p of items){let pos=place(p.part,result);if(!pos)return null;result.push({...p,...pos})}return result}
 let current;try{
  const all=state.pieces.concat(batch),part=all[0]?.part,r=state.recipe,g=clearance(),m=border();
- if(part&&part.w>220&&part.h>220&&part.w<300&&part.h<300&&r.margin===5&&r.gap===5){
-  const cols=Math.floor((r.width-2*m+g)/(part.w+g)),rows=Math.floor((r.height-2*m+g)/(part.h+g));
-  if(all.length>cols*rows)current=repeatRowPlan(all,r,g,m);
+ if(part&&all.length<=100&&all.every(p=>p.status==='pending'&&p.part.w===part.w&&p.part.h===part.h)){
+  const cut=cutWindow(r),shape=nestShape({part,rot:0,x:0,y:0}),w=shape.b.w+2*shape.pad,h=shape.b.h+2*shape.pad;
+  const cols=Math.max(0,Math.floor((r.width-cut.left-2*m+g)/(w+g+.004))),rows=Math.max(0,Math.floor((r.height-cut.top-2*m+g)/(h+g+.004)));
+  if(all.length>cols*rows){try{current=repeatRowPlanFlexible(all,r,g,m)}catch{current=null}}
  }
  if(!current)current=fit(state.pieces,batch);
 }catch(e){say(e.message+' A chapa não mudou.');return false}
