@@ -59,6 +59,8 @@ function drawCatalog(){const root=$('catalog');root.replaceChildren();for(const 
 function dims(p){return p.rot%180===90?{w:p.part.h,h:p.part.w}:{w:p.part.w,h:p.part.h}}
 function clearance(){return Math.max(5,state.recipe.gap,state.recipe.tool+.5)}
 function border(){return Math.max(5,state.recipe.margin)+state.recipe.tool/2}
+const MACHINE_X=1400,MACHINE_Y=1400,ZERO_Y_OFFSET=10;
+function cutWindow(r){return {left:Math.max(0,r.width-MACHINE_X),top:Math.max(0,r.height+ZERO_Y_OFFSET-MACHINE_Y)}}
 const NEST_ERR=.06,NEST_EPS=1e-7,nestCache=new WeakMap();
 function nestPoly(part){
  if(nestCache.has(part))return nestCache.get(part);
@@ -169,10 +171,10 @@ function repeatRowPlan(items,r,g,m){
 }
 function place(part,existing){
  const r=state.recipe,g=clearance(),m=border(),placed=existing.map(nestShape);let best=null;
- const grid=compactGrid(part,existing,r,m,g,placed);if(grid)return grid;
+ const cut=cutWindow(r),grid=cut.left||cut.top?null:compactGrid(part,existing,r,m,g,placed);if(grid)return grid;
  for(const rot of [0,90,180,270]){
   const q=nestShape({part,rot,x:0,y:0}),qx=q.b,qpad=q.pad;
-  const minX=m-qx.minX+qpad,minY=m-qx.minY+qpad,maxX=r.width-m-qx.maxX-qpad,maxY=r.height-m-qx.maxY-qpad;
+  const minX=cut.left+m-qx.minX+qpad,minY=cut.top+m-qx.minY+qpad,maxX=r.width-m-qx.maxX-qpad,maxY=r.height-m-qx.maxY-qpad;
   if(minX>maxX+NEST_EPS||minY>maxY+NEST_EPS)continue;
   const xs=new Set([minX,maxX]),ys=new Set([minY,maxY]);
   const plus=(set,v,min,max,side)=>{v=(side>0?Math.ceil(v*1000):Math.floor(v*1000))/1000;if(v>=min-NEST_EPS&&v<=max+NEST_EPS)set.add(v)};
@@ -218,7 +220,7 @@ state.pieces=current;selected.clear();save();render();return true
 function addProduct(p){let unit=uid(),batch=p.parts.map(part=>newInstance(part,p,unit));if(appendBatch(batch))say(p.name+' · 1 unidade encaixada ('+batch.length+' componente(s)).')}
 function transformPt(x,y,p){const w=p.part.w,h=p.part.h;return p.rot===90?[p.x+h-y,p.y+x]:p.rot===180?[p.x+w-x,p.y+h-y]:p.rot===270?[p.x+y,p.y+w-x]:[p.x+x,p.y+y]}
 function transformPts(pts,p){return pts.map(([x,y])=>transformPt(x,y,p))}
-function render(){let r=state.recipe; $('sheetDim').textContent=` • ${r.width} × ${r.height} mm`;$('sheetId').textContent='Chapa '+state.sheet.slice(-6).toUpperCase();$('rules').textContent=`Borda livre: ${r.margin} mm · Entre desenhos: ${clearance().toFixed(1)} mm`;for(const s of ['pending','check','done','redo'])$(s).textContent=state.pieces.filter(p=>p.status===s).length;let board=$('board');board.setAttribute('viewBox',`-20 -20 ${r.width+40} ${r.height+40}`);board.replaceChildren();let pattern=svgEl('pattern',{id:'grid',width:100,height:100,patternUnits:'userSpaceOnUse'});pattern.append(svgEl('path',{d:'M 100 0 L 0 0 0 100',stroke:'#c8ac87','stroke-width':1,fill:'none'}));let defs=svgEl('defs');defs.append(pattern);board.append(defs,svgEl('rect',{x:0,y:0,width:r.width,height:r.height,rx:3,fill:'#806444',stroke:'#d9ba8c','stroke-width':3}),svgEl('rect',{x:0,y:0,width:r.width,height:r.height,fill:'url(#grid)'}));let m=border();board.append(svgEl('rect',{x:m,y:m,width:Math.max(0,r.width-2*m),height:Math.max(0,r.height-2*m),fill:'none',stroke:'#f4dcb1','stroke-dasharray':'10 7','stroke-width':2}));for(let [i,p] of state.pieces.entries()){let chosen=selected.has(p.id),g=svgEl('g',{tabindex:0,role:'button','aria-label':'Peça '+(i+1)+' · '+p.productName+' · '+({pending:'pendente',check:'conferir',done:'usinada',redo:'retrabalho'}[p.status]),'aria-pressed':chosen});let color={pending:'#52d5b0',check:'#78abfc',done:'#69798a',redo:'#f2b35d'}[p.status];g.append(svgEl('polygon',{points:poly(transformPts(p.part.outline,p)),fill:color,'fill-opacity':p.status==='done'?.7:.88,stroke:chosen?'#ffffff':'#142d2c','stroke-width':chosen?6:2.5}));for(let h of p.part.holes)g.append(svgEl('polygon',{points:poly(transformPts(h.points,p)),fill:'#17212a',stroke:'#e3e9ec','stroke-width':1}));let d=dims(p),label=camLabel(p,d),txt=svgEl('text',{x:label[0],y:label[1],'text-anchor':'middle','dominant-baseline':'central','font-size':Math.max(12,Math.min(26,d.w/5,d.h/3)),fill:'#101820','font-weight':'700','pointer-events':'none'});txt.textContent=String(i+1);g.append(txt);let toggle=()=>{selected.has(p.id)?selected.delete(p.id):selected.add(p.id);message=selected.size?(selected.size===1?'Peça '+(i+1)+' · '+p.productName+' · '+({pending:'pendente',check:'confirme se soltou',done:'usinada e bloqueada',redo:'retrabalho reservado'}[p.status]):selected.size+' peças selecionadas.'):'Seleção limpa.';render()};g.addEventListener('click',toggle);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}});board.append(g)}let sel=state.pieces.filter(p=>selected.has(p.id));
+function render(){let r=state.recipe; $('sheetDim').textContent=` • ${r.width} × ${r.height} mm`;$('sheetId').textContent='Chapa '+state.sheet.slice(-6).toUpperCase();$('rules').textContent=`Borda livre: ${r.margin} mm · Entre desenhos: ${clearance().toFixed(1)} mm${cutWindow(r).left||cutWindow(r).top?' · Corte limitado à área útil inferior direita (1400 × 1400 mm)':''}`;for(const s of ['pending','check','done','redo'])$(s).textContent=state.pieces.filter(p=>p.status===s).length;let board=$('board');board.setAttribute('viewBox',`-20 -20 ${r.width+40} ${r.height+40}`);board.replaceChildren();let pattern=svgEl('pattern',{id:'grid',width:100,height:100,patternUnits:'userSpaceOnUse'});pattern.append(svgEl('path',{d:'M 100 0 L 0 0 0 100',stroke:'#c8ac87','stroke-width':1,fill:'none'}));let defs=svgEl('defs');defs.append(pattern);board.append(defs,svgEl('rect',{x:0,y:0,width:r.width,height:r.height,rx:3,fill:'#806444',stroke:'#d9ba8c','stroke-width':3}),svgEl('rect',{x:0,y:0,width:r.width,height:r.height,fill:'url(#grid)'}));let m=border();const window=cutWindow(r);board.append(svgEl('rect',{x:window.left+m,y:window.top+m,width:Math.max(0,r.width-window.left-2*m),height:Math.max(0,r.height-window.top-2*m),fill:'none',stroke:'#f4dcb1','stroke-dasharray':'10 7','stroke-width':2}));for(let [i,p] of state.pieces.entries()){let chosen=selected.has(p.id),g=svgEl('g',{tabindex:0,role:'button','aria-label':'Peça '+(i+1)+' · '+p.productName+' · '+({pending:'pendente',check:'conferir',done:'usinada',redo:'retrabalho'}[p.status]),'aria-pressed':chosen});let color={pending:'#52d5b0',check:'#78abfc',done:'#69798a',redo:'#f2b35d'}[p.status];g.append(svgEl('polygon',{points:poly(transformPts(p.part.outline,p)),fill:color,'fill-opacity':p.status==='done'?.7:.88,stroke:chosen?'#ffffff':'#142d2c','stroke-width':chosen?6:2.5}));for(let h of p.part.holes)g.append(svgEl('polygon',{points:poly(transformPts(h.points,p)),fill:'#17212a',stroke:'#e3e9ec','stroke-width':1}));let d=dims(p),label=camLabel(p,d),txt=svgEl('text',{x:label[0],y:label[1],'text-anchor':'middle','dominant-baseline':'central','font-size':Math.max(12,Math.min(26,d.w/5,d.h/3)),fill:'#101820','font-weight':'700','pointer-events':'none'});txt.textContent=String(i+1);g.append(txt);let toggle=()=>{selected.has(p.id)?selected.delete(p.id):selected.add(p.id);message=selected.size?(selected.size===1?'Peça '+(i+1)+' · '+p.productName+' · '+({pending:'pendente',check:'confirme se soltou',done:'usinada e bloqueada',redo:'retrabalho reservado'}[p.status]):selected.size+' peças selecionadas.'):'Seleção limpa.';render()};g.addEventListener('click',toggle);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}});board.append(g)}let sel=state.pieces.filter(p=>selected.has(p.id));
 const unit=sel.length&&sel.every(p=>p.unit===sel[0].unit)?state.pieces.filter(p=>p.unit===sel[0].unit):[];
 for(const [id,show] of Object.entries({duplicate:sel.length>0&&sel.every(p=>p.status==='pending'),remove:sel.length>0&&sel.every(p=>p.status==='pending'),removeUnit:unit.length>1&&unit.every(p=>p.status==='pending'),markDone:sel.length>0&&sel.every(p=>p.status!=='done'),rework:sel.length>0&&sel.every(p=>p.status==='check'),clearSel:!!sel.length}))$(id).hidden=!show;
 renderStatus()}
@@ -620,9 +622,9 @@ function camCompile(batch,sheet){
  if(batch.length>50)throw Error('No máximo 50 peças por prévia de teste.');
  if(batch.some(p=>!['pending','redo'].includes(p.status)))throw Error('A seleção contém peça usinada ou em conferência. Limpe a seleção e marque só pendentes ou retrabalho.');
  if(![r.tool,r.passes,r.depth,r.drill,r.safeZ,r.margin,r.feed,r.plunge,r.drillFeed,r.width,r.height,r.tolerance,r.ramp,r.thickness].every(Number.isFinite)||r.tool<=0||r.depth<=0||r.drill<0||r.safeZ<=0||r.feed<=0||r.plunge<=0||r.drillFeed<=0||!Number.isInteger(r.passes)||r.passes<1||r.passes>40||r.tolerance<0||r.margin<5||r.thickness<=0)throw Error('Confira os valores da receita.');
- if(r.width!==900||r.height!==1300)throw Error('A prévia está configurada para a chapa de 900 × 1300 mm.');
+ if(r.width<=0||r.height<=0)throw Error('Confira as dimensões da chapa.');
  if(r.ramp!==0)throw Error('Esta prévia usa descida direta. Configure rampa de 0 mm na receita.');
- const radius=r.tool/2,M=([x,y])=>[x-r.width,r.height-y+10],d2=camDist,v=x=>Math.abs(x)<.00005?'0.0000':x.toFixed(4),xy=a=>'X'+v(a[0])+' Y'+v(a[1]),lift='G0 Z'+v(r.safeZ);
+ const cut=cutWindow(r),radius=r.tool/2,M=([x,y])=>[x-r.width,r.height-y+ZERO_Y_OFFSET],d2=camDist,v=x=>Math.abs(x)<.00005?'0.0000':x.toFixed(4),xy=a=>'X'+v(a[0])+' Y'+v(a[1]),lift='G0 Z'+v(r.safeZ);
  const f=x=>'F'+(x*60).toFixed(1),ff=f(r.feed),pf=f(r.plunge),df=f(r.drillFeed);
  const insideMargin=o=>o.minX-radius>=r.margin-CAM_EPS&&o.minY-radius>=r.margin-CAM_EPS&&o.maxX+radius<=r.width-r.margin+CAM_EPS&&o.maxY+radius<=r.height-r.margin+CAM_EPS;
  const shop=sheet.pieces.map(q=>({id:q.id,shape:nestShape(q)}));
@@ -635,6 +637,7 @@ function camCompile(batch,sheet){
   try {
    const shape=shop.find(q=>q.id===p.id)?.shape??nestShape(p);
    if(!nestWithin(shape,r,r.margin+radius))throw Error('A fresa não respeita a margem de borda.');
+   if(shape.b.minX-shape.pad<cut.left+r.margin+radius-CAM_EPS||shape.b.minY-shape.pad<cut.top+r.margin+radius-CAM_EPS)throw Error('Peça fora da área útil de corte de 1400 × 1400 mm. Reposicione na área inferior direita antes de usinar.');
    if(shop.some(q=>q.id!==p.id&&nestOverlap(shape,q.shape,r.tool)))throw Error('A área de segurança encosta em outra peça.');
    const area=camSimple(outline);
    const raw=p.part.legs??p.part.outline.map((a,i)=>({a,b:p.part.outline[(i+1)%p.part.outline.length]}));
@@ -647,7 +650,7 @@ function camCompile(batch,sheet){
     if(!camDrillMarker(hole,r))throw Error('Há um recorte interno fora da faixa de marcadores circulares de 2 a '+(3+r.tolerance).toFixed(2)+' mm. Confira o desenho antes de gerar o .tap.');
     if(r.drill<=0)throw Error('Informe uma profundidade de furação positiva.');
     const at=S(camCenter(hole.points));
-    if(!insideMargin(bounds([at])))throw Error('Um furo não respeita a margem.');
+    if(!insideMargin(bounds([at]))||at[0]<cut.left+r.margin+radius-CAM_EPS||at[1]<cut.top+r.margin+radius-CAM_EPS)throw Error('Um furo não respeita a margem ou área útil.');
     if(!camInside(at,outline)||outline.some((a,j)=>camSegmentDistance(at,a,outline[(j+1)%outline.length])<radius+.25))throw Error('Um furo fica perto demais do contorno para esta fresa.');
     list.push({id:p.id,at,xy:M(at),piece:i+1});
    }
@@ -739,7 +742,7 @@ function browserTapOK(tap){
   if(l.includes(' X'))hasXY=true;
   for(const [,axis,v] of l.matchAll(/([XYZF])(-?[\d.]+)/g)){
    const k=Number(v);
-   if(axis==='X'&&(k<-900||k>0)||axis==='Y'&&(k<10||k>1310)||axis==='Z'&&(k<-50||k>100)||axis==='F'&&(k<=0||k>30000))return false;
+   if(axis==='X'&&(k<-MACHINE_X||k>0)||axis==='Y'&&(k<ZERO_Y_OFFSET||k>MACHINE_Y)||axis==='Z'&&(k<-50||k>100)||axis==='F'&&(k<=0||k>30000))return false;
   }
  }
  return hasXY;
