@@ -9,7 +9,7 @@ main{grid-template-columns:minmax(0,1fr);width:min(100%,950px)}header{max-width:
 <dialog id="recipeDialog"><div class="head"><h2>Receita geral / chapa</h2><button data-close="recipeDialog">Fechar</button></div><form id="recipeForm"><div class="fields" id="recipeFields"></div><p class="footnote">Parâmetros de planejamento, ainda não utilizados para gerar percursos. Dimensões da chapa e fresa só podem ser alteradas numa chapa vazia.</p><button class="primary" type="submit">Salvar receita</button></form></dialog>
 <dialog id="productDialog"><div class="head"><h2 id="productTitle">Cadastrar produto</h2><button data-close="productDialog">Fechar</button></div><form id="productForm"><div class="fields"><label class="wide">Nome<input id="pname" required maxlength="100" placeholder="Porta-condimentos"></label><label class="wide">Arquivo DXF (mm; ASCII)<input id="dxfFile" type="file" accept=".dxf"></label><label class="wide">Foto opcional<input id="photoFile" type="file" accept="image/*"></label></div><p id="productInfo" class="muted">Importe contornos fechados. Círculos internos de 2 mm até 3 mm mais a tolerância representam centros de furação na prévia; o diâmetro da fresa vem da receita.</p><div id="productPreview"></div><p class="warning" id="productError"></p><div class="actions"><button class="primary" type="submit">Salvar produto</button><button class="danger" id="deleteProduct" type="button">Excluir produto</button></div></form></dialog>
 <dialog id="previewDialog"><div class="head"><h2>Prévia da ordem</h2><button data-close="previewDialog">Fechar</button></div><div id="previewText"></div><p class="warning">Esta é uma prévia geométrica, não um percurso CAM. Não executar na CNC.</p></dialog>
-<dialog id="pcInbox"><div class="head"><h2>Receber no PC</h2><button type="button" data-close="pcInbox">Fechar</button></div><p>Use a mesma conta no celular e no PC. O navegador não inicia nem controla o Mach3.</p><p id="pcInboxStatus" role="status"></p><details id="pcDwellDetails"><summary>Configuração do Mach3 neste PC</summary><p>Confira em Config &gt; General Config a opção G04 Dwell param in Milliseconds. A escolha é salva neste navegador.</p><label for="pcDwell">A opção está:</label><select id="pcDwell"><option value="">Ainda não conferi</option><option value="s">Desmarcada</option><option value="ms">Marcada</option></select></details><div class="actions"><button id="pcDownload" type="button" disabled>Baixar .tap para abrir no Mach3</button><button id="pcDiscard" type="button" disabled>Limpar arquivo recebido</button></div></dialog><dialog id="camDialog"><div class="head"><h2>Teste de percurso · sem executar</h2><button data-close="camDialog">Fechar</button></div><p class="warning">SOMENTE PRÉVIA GRÁFICA. No Mach3, abra em Load G-Code com os acionamentos desabilitados. Não aperte Cycle Start. O arquivo contém movimentos e não está liberado para usinagem.</p><p id="camResult" role="status"></p><svg id="camBoard" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Centro da fresa em verde e centros de furação em amarelo"></svg><p class="footnote">Verde: centro da fresa sobre a linha original. Amarelo: centros dos furos. X fica negativo para dentro da chapa; Y cresce para cima. Zero XY: 10 mm abaixo do canto inferior direito. Z zero: topo do MDF.</p><label for="camCode" class="muted">Código de prévia (não executar)</label><textarea id="camCode" readonly spellcheck="false"></textarea><div class="actions"><button class="primary" id="camSendMach" disabled>Enviar prévia ao Mach3</button><button id="camSendLAN" type="button" disabled>Enviar ao PC pela rede</button><button id="camLANSettings" type="button">Configurar PC</button><button id="camSave" disabled>Baixar .tap para prévia</button></div>
+<dialog id="pcInbox"><div class="head"><h2>Receber no PC</h2><button type="button" data-close="pcInbox">Fechar</button></div><p>Use a mesma conta no celular e no PC. O navegador não inicia nem controla o Mach3.</p><p id="pcInboxStatus" role="status"></p><p>O arquivo não inclui G04. Antes de executar qualquer usinagem, confira se o Mach3 está configurado com a espera de subida do spindle de 7 segundos (CW Delay Spin Up) e se o spindle atinge a rotação programada.</p><div class="actions"><button id="pcDownload" type="button" disabled>Baixar .tap para abrir no Mach3</button><button id="pcDiscard" type="button" disabled>Limpar arquivo recebido</button></div></dialog><dialog id="camDialog"><div class="head"><h2>Teste de percurso · sem executar</h2><button data-close="camDialog">Fechar</button></div><p class="warning">SOMENTE PRÉVIA GRÁFICA. No Mach3, abra em Load G-Code com os acionamentos desabilitados. Não aperte Cycle Start. O arquivo contém movimentos e não está liberado para usinagem.</p><p id="camResult" role="status"></p><svg id="camBoard" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Centro da fresa em verde e centros de furação em amarelo"></svg><p class="footnote">Verde: centro da fresa sobre a linha original. Amarelo: centros dos furos. X fica negativo para dentro da chapa; Y cresce para cima. Zero XY: 10 mm abaixo do canto inferior direito. Z zero: topo do MDF.</p><label for="camCode" class="muted">Código de prévia (não executar)</label><textarea id="camCode" readonly spellcheck="false"></textarea><div class="actions"><button class="primary" id="camSendMach" disabled>Enviar prévia ao Mach3</button><button id="camSendLAN" type="button" disabled>Enviar ao PC pela rede</button><button id="camLANSettings" type="button">Configurar PC</button><button id="camSave" disabled>Baixar .tap para prévia</button></div>
 <p id="machBridgeInfo" class="footnote" role="status" aria-live="polite">No PC da CNC, abra o conector de teste antes de enviar. O botão só carrega a prévia.</p></dialog><dialog id="cloudDialog"><div class="head"><h2>Catálogo na nuvem</h2><button data-close="cloudDialog">Fechar</button></div><p>Só o catálogo sincroniza. A chapa, as peças na chapa e a receita continuam neste navegador.</p>
 <form id="cloudAuthForm"><label>E-mail do Supabase<input id="cloudEmail" type="email" autocomplete="email" required></label><label>Senha do catálogo<input id="cloudPassword" type="password" autocomplete="current-password" minlength="8" required></label><label><input id="cloudKeep" type="checkbox" style="width:auto"> Manter conectado neste aparelho (só em aparelho pessoal)</label>
 <div class="actions"><button class="primary" id="cloudLogin" type="submit">Entrar</button><button id="cloudSignup" type="submit">Criar acesso</button></div>
@@ -694,13 +694,12 @@ function safeXYRapids(lines,lift){
  }
  return true;
 }
-function shopProgram(result,r,unit,air){
- if(!['s','ms'].includes(unit))throw Error('Confirme a unidade do G04 no perfil do Mach3.');
+function shopProgram(result,r,air){
  const z='G0 Z'+r.safeZ.toFixed(4);
  const p=[air?'(ROCHA CNC - TESTE NO AR - SPINDLE LIGA)':'(ROCHA CNC - USINAGEM - SPINDLE LIGA)',
  '(ZERO XY 10 MM ABAIXO DO CANTO INFERIOR DIREITO; ZERO Z NO TOPO)',
  '(CENTRO DA FRESA NA LINHA DO DXF; SEM COMPENSACAO)',safeZRevision,
- 'G21 G17 G90 G94 G40 G80','G91.1','G61','M05',z,'S18000 M03','G04 P'+(unit==='ms'?'7000':'7')];
+ 'G21 G17 G90 G94 G40 G80','G91.1','G61','M05',z,'S18000 M03'];
  let leg=0,part=-1,mode='G61',pass=0;
  const set=m=>{if(mode!==m){p.push(m);mode=m}};
  for(const line of result.lines.slice(9,-3)){
@@ -724,19 +723,19 @@ function shopProgram(result,r,unit,air){
 }
 
 
-const browserPath='/rest/v1/rocha_cnc_transfer', dwellKey='rocha-browser-dwell-v1';
+const browserPath='/rest/v1/rocha_cnc_transfer';
 let browserJob=null, browserBusy=false, browserSendBusy=false, browserPoll=0;
 function browserTapOK(tap){
  if(typeof tap!=='string'||tap.length<250||tap.length>500000)return false;
  const lines=tap.replace(/\r\n/g,'\n').split('\n');
  if(lines.length>30000||!lines.includes(safeZRevision)||lines[0]!=='(ROCHA CNC - USINAGEM - SPINDLE LIGA)'||lines.some(l=>l.length>200||/[^\x20-\x7e]/.test(l)))return false;
  const p=lines.filter(l=>l&&!/^\([^()]*\)$/.test(l));
- if(p[0]!=='G21 G17 G90 G94 G40 G80'||p[1]!=='G91.1'||p[2]!=='G61'||p[3]!=='M05'||!/^G0 Z\d{1,3}\.\d{4}$/.test(p[4])||+p[4].slice(4)<=0||+p[4].slice(4)>100||p[5]!=='S18000 M03'||p[6]!=='G04 P7'||p.at(-3)!==p[4]||p.at(-2)!=='M05'||p.at(-1)!=='M30')return false;
+ if(p[0]!=='G21 G17 G90 G94 G40 G80'||p[1]!=='G91.1'||p[2]!=='G61'||p[3]!=='M05'||!/^G0 Z\d{1,3}\.\d{4}$/.test(p[4])||+p[4].slice(4)<=0||+p[4].slice(4)>100||p[5]!=='S18000 M03'||p.at(-3)!==p[4]||p.at(-2)!=='M05'||p.at(-1)!=='M30')return false;
  const n='-?\\d{1,4}\\.\\d{4}',xy='X'+n+' Y'+n,z='Z'+n,f=' F\\d{1,5}\\.\\d';
  const moves=new RegExp('^(?:G0 (?:'+xy+'|'+z+')|G1 (?:'+xy+'|'+z+')'+f+'|G[23] '+xy+' I'+n+' J'+n+f+')$');
  if(!safeXYRapids(p,p[4]))return false;
  let hasXY=false;
- for(const l of p.slice(7,-3)){
+ for(const l of p.slice(6,-3)){
   if(l==='G61'||l==='G64')continue;
   if(!moves.test(l))return false;
   if(l.includes(' X'))hasXY=true;
@@ -749,7 +748,7 @@ function browserTapOK(tap){
 }
 function browserUI(){
  const ok=!!browserJob&&browserJob.owner===auth?.user.id&&Date.now()-browserJob.time<600000;
- $('pcDownload').disabled=!ok||!['s','ms'].includes($('pcDwell').value);
+ $('pcDownload').disabled=!ok;
  $('pcDiscard').disabled=!ok;
 }
 async function sendBrowserJob(tap){
@@ -780,18 +779,15 @@ async function receiveBrowserJob(){
 }
 $('pcInboxOpen').onclick=()=>{
  if(!auth){$('cloudOpen').click();return}
- let m='';try{m=localStorage.getItem(dwellKey)||''}catch{}
- $('pcDwell').value=['s','ms'].includes(m)?m:'';$('pcDwellDetails').open=!$('pcDwell').value;
  browserJob=null;browserUI();$('pcInboxStatus').textContent='Aguardando envio do celular.';
  $('pcInbox').showModal();receiveBrowserJob();clearInterval(browserPoll);browserPoll=setInterval(receiveBrowserJob,3000);
 };
 $('pcInbox').addEventListener('close',()=>{clearInterval(browserPoll);browserJob=null;browserUI()});
 
-$('pcDwell').onchange=()=>{try{localStorage.setItem(dwellKey,$('pcDwell').value)}catch{}browserUI()};
 $('pcDownload').onclick=()=>{
- const j=browserJob,m=$('pcDwell').value;
- if(!j||j.owner!==auth?.user.id||Date.now()-j.time>=600000||!['s','ms'].includes(m)||!browserTapOK(j.tap))return;
- const body=m==='ms'?j.tap.replace('\r\nG04 P7\r\n','\r\nG04 P7000\r\n'):j.tap;
+ const j=browserJob;
+ if(!j||j.owner!==auth?.user.id||Date.now()-j.time>=600000||!browserTapOK(j.tap))return;
+ const body=j.tap;
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([body],{type:'text/plain'}));
  a.href=url;a.download='Rocha-CNC-USINAGEM.tap';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
@@ -809,7 +805,7 @@ $('shopOpen').onclick=async()=>{
   if(!batch.length)throw Error('Não há peças pendentes na chapa.');
   const result=camCompile(batch,state);
   if(r.safeZ>100||r.depth>50||r.drill>50)throw Error('Confira os limites de Z na receita.');
-  const tap=shopProgram(result,r,'s',false).join('\r\n')+'\r\n';
+  const tap=shopProgram(result,r,false).join('\r\n')+'\r\n';
   await sendBrowserJob(tap);
  }catch(e){say(e.message)}finally{browserSendBusy=false;$('shopOpen').disabled=false}
 };
