@@ -373,9 +373,48 @@ function startSheet(compact=false){
 }
 $('newSheet').onclick=()=>startSheet();
 $('newSheet5').onclick=()=>startSheet(true);
+function planRecipeChange(r,pieces){
+ const old=state.recipe;state.recipe=r;
+ try{
+  const g=clearance(),m=border(),cut=cutWindow(r);
+  if(r.width-cut.left<=2*m||r.height-cut.top<=2*m)return null;
+  if(!pieces.length)return [];
+  if(pieces.some(p=>p.status!=='pending'))return null;
+  function checked(plan){
+   if(!plan||plan.length!==pieces.length)return null;
+   const lookup=new Map(plan.map(p=>[p.id,p]));
+   if(lookup.size!==pieces.length)return null;
+   const ordered=pieces.map(p=>lookup.get(p.id));
+   if(ordered.some((p,i)=>!p||p.part!==pieces[i].part||p.status!=='pending'||![0,90,180,270].includes(p.rot)||!Number.isFinite(p.x)||!Number.isFinite(p.y)))return null;
+   const shapes=ordered.map(nestShape);
+   if(shapes.some((q,i)=>!nestWithin(q,r,m)||q.b.minX-q.pad<cut.left+m-NEST_EPS||q.b.minY-q.pad<cut.top+m-NEST_EPS||shapes.slice(0,i).some(s=>nestOverlap(q,s,g))))return null;
+   return ordered;
+  }
+  let best=checked(pieces);
+  function attempt(fn){try{best=preferCompact(best,checked(fn()),r)}catch(e){/* outra alternativa */}}
+  function fit(order){const plan=[];for(const p of order){const pos=place(p.part,plan);if(!pos)return null;plan.push({...p,...pos})}return plan}
+  attempt(()=>fit(pieces.slice().sort((a,b)=>b.part.w*b.part.h-a.part.w*a.part.h)));
+  if(pieces.length<=100)attempt(()=>repeatRowPlanFlexible(pieces,r,g,m));
+  if(pieces.length<=12){attempt(()=>compactEarly(pieces,r,g,m));attempt(()=>compactEarly(pieces.slice().reverse(),r,g,m))}
+  if(!best)attempt(()=>fit(pieces));
+  return best;
+ }finally{state.recipe=old}
+}
 const fields=[['width','Largura na tela (mm)',1],['height','Altura na tela (mm)',1],['margin','Margem livre da borda (mm)',5],['gap','Distância entre desenhos (mm)',5],['tool','Fresa (mm)',.01],['thickness','Espessura MDF (mm)',.1],['depth','Profundidade de corte (mm)',.1],['passes','Número de passadas',1],['feed','Avanço (mm/s)',.01],['plunge','Descida (mm/s)',.01],['drill','Profundidade furação (mm)',0],['drillFeed','Descida da furação (mm/s)',.01],['safeZ','Z seguro (mm)',.1],['ramp','Comprimento rampa (mm)',0],['tolerance','Tolerância furo 3 mm (mm)',0]];
-$('settings').onclick=()=>{let root=$('recipeFields');root.replaceChildren();for(let [k,label,min] of fields){let l=document.createElement('label');l.textContent=label;let inp=document.createElement('input');inp.type='number';inp.name=k;inp.min=min;inp.step=k==='passes'?1:'any';inp.required=true;inp.value=state.recipe[k];if(state.pieces.length&&['width','height','margin','gap','tool','thickness'].includes(k))inp.disabled=true;l.append(inp);root.append(l)}$('recipeDialog').showModal()};
-$('recipeForm').onsubmit=e=>{e.preventDefault();let r={...state.recipe};for(let [k] of fields){let inp=e.target.elements[k];if(!inp.disabled)r[k]=Number(inp.value)}if(Object.values(r).some(v=>!Number.isFinite(v))||r.margin<5||r.gap<5||r.width<=2*(r.margin+r.tool)||r.height<=2*(r.margin+r.tool)||r.passes<1||!Number.isInteger(r.passes)){alert('Confira as dimensões e as passadas.');return}state.recipe=r;save();$('recipeDialog').close();render();say('Receita salva: '+r.passes+' passadas de '+(r.depth/r.passes).toFixed(3)+' mm (planejamento).')};
+$('settings').onclick=()=>{let root=$('recipeFields');root.replaceChildren();for(let [k,label,min] of fields){let l=document.createElement('label');l.textContent=label;let inp=document.createElement('input');inp.type='number';inp.name=k;inp.min=min;inp.step=k==='passes'?1:'any';inp.required=true;inp.value=state.recipe[k];if(state.pieces.some(p=>p.status!=='pending')&&['width','height','margin','gap','tool','thickness'].includes(k))inp.disabled=true;l.append(inp);root.append(l)}$('recipeDialog').showModal()};
+$('recipeForm').onsubmit=e=>{e.preventDefault();let r={...state.recipe};for(let [k] of fields){let inp=e.target.elements[k];if(!inp.disabled)r[k]=Number(inp.value)}if(Object.values(r).some(v=>!Number.isFinite(v))||r.margin<5||r.gap<5||r.width<=2*(r.margin+r.tool)||r.height<=2*(r.margin+r.tool)||r.passes<1||!Number.isInteger(r.passes)){alert('Confira as dimensões e as passadas.');return}const geom=['width','height','margin','gap','tool','thickness'].some(k=>r[k]!==state.recipe[k]);let plan=state.pieces;
+if(fields.some(([k,,min])=>r[k]<min)){alert('Confira os valores mínimos da receita.');return}
+if(browserSendBusy||machBridgeBusy||lanBusy){alert('Aguarde terminar o envio ao PC antes de mudar a receita.');return}
+if(geom){
+ if(state.pieces.some(p=>p.status!=='pending')){alert('Chapa com áreas já usinadas ou em conferência: inicie uma nova chapa para mudar dimensões, ferramenta ou folgas.');return}
+ try{plan=planRecipeChange(r,state.pieces)}catch(err){alert('Não foi possível recalcular: '+err.message);return}
+ if(!plan){alert('O encaixe não encontrou espaço para todas as peças com a nova receita. A chapa e a receita anteriores foram preservadas.');return}
+}
+const changed=fields.some(([k])=>r[k]!==state.recipe[k]);
+if(changed&&state.pieces.length&&!confirm('Salve somente com a CNC parada e sem arquivo anterior em execução. Descarte no Mach3 e no receptor qualquer arquivo já enviado; será necessário gerar uma nova prévia. Continuar?'))return;
+state.recipe=r;state.pieces=plan;
+if(changed){camReport='';lanPayload='';for(const id of ['camSave','camSendMach','camSendLAN'])$(id).disabled=true}
+save();$('recipeDialog').close();render();say((geom?'Nesting recalculado: '+plan.length+' peça(s) mantida(s). ':'')+'Receita salva: '+r.passes+' passadas de '+(r.depth/r.passes).toFixed(3)+' mm. '+(changed?'Gere uma nova prévia.':''))};
 for(let b of document.querySelectorAll('[data-close]'))b.onclick=()=>$(b.dataset.close).close();
 function approximateCircleDiameter(pts){
 if(pts.length<8)return undefined;
